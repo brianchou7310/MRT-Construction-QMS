@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>捷運施工查驗系統 - 現場作業 v3</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css?v=20261127d">
-<link rel="stylesheet" href="css/field.css?v=20261127d">
+<link rel="stylesheet" href="css/common.css?v=20261202a">
+<link rel="stylesheet" href="css/field.css?v=20261202a">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -33,7 +33,6 @@
       <div class="grow"><div class="small sub">{{ todayLabel }}・{{ me.org || me.title }}・{{ me.name }}</div><h1>{{ view==='todo' ? '今日待辦' : '停留點會驗' }}</h1></div>
       <select v-model="tenderSel" class="sel-tender"><option value="all">{{ allTenderLabel }}</option><option v-for="t in d.tenders" :value="t.id">{{ t.code }}</option></select>
     </header>
-    <div class="alert warn" v-if="view==='todo' && !prepOk" style="margin:8px 12px;cursor:pointer" @click="nav('me')">{{ prepStale ? '標案、範本或文件已更新，出門前請到「我的」重做離線準備 ›' : '尚未做離線準備；要到沒有網路的地點作業前，請到「我的」先備妥資料 ›' }}</div>
 
     <template v-if="view==='todo'">
       <div class="pills">
@@ -361,7 +360,14 @@
     <ul class="small" style="margin:10px 0 0;padding-left:18px;max-height:180px;overflow:auto" v-if="syncN"><li v-for="x in sync.items.slice(0, 30)" :key="x.key">{{ x.label }}<span class="muted">・{{ x.gone ? '已刪除・' : '' }}{{ Q.fmtDT(x.at) }}</span></li><li v-if="syncN > 30" class="muted">…另有 {{ syncN - 30 }} 筆</li></ul>
     <div class="alert warn mt" v-if="syncN && !online">目前離線，資料安全存在本機；連上網路後會自動上傳。上傳完成前請勿清除瀏覽資料或移除這個 App。</div>
     <button class="btn block mt" :disabled="!syncN || !online || sync.busy" @click="flushSync">{{ sync.busy ? '上傳中…' : '立即上傳' }}</button>
-    <div class="small muted mt">雛型沒有後端，「上傳」為模擬（逐筆約 0.25 秒）。</div></div>
+    <details class="small mt"><summary><b>離線編輯與後台衝突時怎麼處理？</b></summary>
+      <ol style="margin:6px 0 0;padding-left:18px">
+        <li>不同筆資料，或後台在您離線期間沒有異動：直接上傳，不會衝突。</li>
+        <li>同一筆在後台已<b>簽認、結案或作廢</b>：以<b>後台為準</b>，您的離線版本不覆蓋，改存為「衝突副本」並通知您。</li>
+        <li>同一筆在後台也被修改、但尚未簽認（草稿）：<b>不自動覆蓋</b>，上傳時列出兩邊的內容與最後修改時間，請您選「保留我的版本」或「採用後台版本」；系統預設建議<b>最後修改時間較新</b>者。</li>
+      </ol>
+      <div class="muted mt">選擇前，您的離線版本一律保留在本機，不會遺失。</div></details>
+    <div class="small muted mt">雛型沒有後端，「上傳」為模擬（逐筆約 0.25 秒），衝突處理規則僅說明、尚未模擬。</div></div>
   <div class="card mt" style="max-width:520px"><h4>離線準備 <span class="chip sm" :class="prepOk ? 'ok' : prepStale ? 'warn' : ''">{{ prepOk ? '已備妥' : prepStale ? '資料已更新，請重做' : '尚未準備' }}</span></h4>
     <div class="small muted">預計到沒有網路的地點作業前，先在有網路時按「開始離線準備」：更新程式快取、備齊標案、單元、表單範本、參考文件，並申請持久儲存。{{ prep.saved ? '上次備妥：' + Q.fmtFull(prep.saved.at) + '（' + me.title + (isSup ? '・' + dept : '') + '）' : '' }}</div>
     <div class="alert warn mt" v-if="prep.busy"><b>準備中…</b> {{ prep.step }}</div>
@@ -486,19 +492,18 @@
   <div class="small muted mt" v-if="!d.docs.some(x=>x.code===docShow)">找不到文件 {{ docShow }}。</div>
   <div class="foot"><button class="btn primary" @click="docShow=null">關閉</button></div></div></div>
 
-<button class="sync-pill" v-if="loaded" :class="{warn: syncN && online, off: !online, busy: sync.busy}" @click="nav('me')" :title="sync.lastAt ? '上次同步 ' + Q.fmtFull(sync.lastAt) : ''">{{ !online ? '⚠ ' : syncN || sync.busy ? '⟳ ' : '✓ ' }}{{ syncText }}</button>
-<div class="offline-bar" v-if="!online">目前離線：可繼續填寫，資料暫存在本機，連線後自動上傳</div>
+<div class="status-bar" :class="barCls" v-if="loaded && statusBar" @click="nav('me')" role="button">{{ statusBar }}<span class="go"> ›</span></div>
 <div class="toast" :class="{ng: toastNg}" v-if="toastMsg">{{ toastMsg }}</div>
 </div>
 <script src="lib/vue.global.prod.js"></script>
-<script src="js/drawer.js?v=20261127d"></script>
-<script src="js/sample-pdfs.js?v=20261127d"></script>
+<script src="js/drawer.js?v=20261202a"></script>
+<script src="js/sample-pdfs.js?v=20261202a"></script>
 <script src="lib/html2canvas.min.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script src="js/aijudge.js?v=20261127d"></script>
-<script src="js/formpdf.js?v=20261127d"></script>
-<script src="js/db.js?v=20261127d"></script>
-<script src="js/field.js?v=20261127d"></script>
+<script src="js/aijudge.js?v=20261202a"></script>
+<script src="js/formpdf.js?v=20261202a"></script>
+<script src="js/db.js?v=20261202a"></script>
+<script src="js/field.js?v=20261202a"></script>
 <script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function (e) { console.warn("離線快取未啟用：", e.message); }); });</script>
 </body>
 </html>

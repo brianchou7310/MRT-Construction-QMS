@@ -584,7 +584,7 @@ createApp({
     }
     async function resetDemo() { if (!confirm('將清除所有資料並還原示範資料，確定？')) return; await Q.seed(true); Q.resetOutbox(); cur.value = null; sp.value = null; view.value = 'todo'; await load(); toast('已還原示範資料'); }
     async function clearSigs() { for (const k of ['site', 'rep', 'insp', 'att']) await Q.del('meta', 'sig-' + k); toast('已清除已存簽名'); }
-    const navItems = computed(() => [['todo', '待辦', todoCount.value], ['checks', '自主檢查', 0], ['spots', '抽查紀錄', 0], ['holds', '停留點', 0], ['docs', '參考文件', 0], ['me', '我的', 0]]);
+    const navItems = computed(() => [['todo', '待辦', todoCount.value], ['checks', '自主檢查', 0], ['spots', '抽查紀錄', 0], ['holds', '停留點', 0], ['docs', '參考文件', 0], ['me', '我的', syncN.value]]);
     function nav(v) { if (view.value === 'form') flush(); if (view.value === 'spot') spFlush(); view.value = v; if (v !== 'form') cur.value = null; sp.value = null; pf.value = null; selReqId.value = null; window.scrollTo(0, 0); }
     const navActive = computed(() => ({ pdf: pf.value && pf.value.kind === 'spot' ? 'spots' : 'checks', form: 'checks', spot: 'spots', sign: signCtx.value && signCtx.value.kind === 'self' ? 'checks' : 'spots' })[view.value] || view.value);
     // 列印：與後台「下載 PDF」相同的紙本版面（共用 FormPDF.formHtml），產生 PDF 後下載
@@ -647,6 +647,15 @@ createApp({
       finally { sync.busy = false; syncSchedule(); }
     }
     watch([online, syncN], syncSchedule);
+    /* 其他頁面不放操作按鈕，只顯示狀態橫幅（點擊跳到「我的」）：離線中，或尚未／需重做離線準備 */
+    const statusBar = computed(() => {
+      if (view.value === 'me') return '';
+      if (!online.value) return `目前離線：可繼續填寫，資料暫存在本機${syncN.value ? `（待上傳 ${syncN.value} 筆）` : ''}；點此到「我的」查看`;
+      if (!prepOk.value) return prepStale.value ? '標案、範本或文件已更新，出門前請到「我的」重做離線準備' : '尚未做離線準備；要到沒有網路的地點作業前，請到「我的」先備妥資料';
+      return '';
+    });
+    const barCls = computed(() => (online.value ? 'warn' : 'off'));
+    watch(statusBar, v => { try { document.body.classList.toggle('has-bar', !!v); } catch (e) {} }, { immediate: true });
     /* ---------- 離線準備：出門前把現場要用的資料與程式整批備齊，並記錄備妥時間；範本或文件有異動時提示重做 ----------
      * 雛型沒有後端，資料原本就在本機 IndexedDB；這裡模擬「從伺服器下載」並實際檢查：程式快取、標案／單元／範本／參考文件是否齊全、儲存空間 */
     const prep = reactive({ busy: false, step: '', result: null, saved: null });
@@ -703,7 +712,7 @@ createApp({
     });
 
     return {
-      Q, d, loaded, now, online, sync, syncN, syncGroups, syncText, flushSync, prep, prepOk, prepStale, runPrep, view, todoTab, tenderSel, dept, deptName, projOf, projOpts, docProj, docList, fc, fsp, scOpts, spOpts, setF, clearF, NO_UNIT, scAll, spAll, allTenderLabel, role, isSup, me, wide, toastMsg, toastNg, toast, tplOf, rel, hh, todayLabel, reqCls,
+      Q, d, loaded, now, online, sync, syncN, syncGroups, syncText, flushSync, statusBar, barCls, prep, prepOk, prepStale, runPrep, view, todoTab, tenderSel, dept, deptName, projOf, projOpts, docProj, docList, fc, fsp, scOpts, spOpts, setF, clearF, NO_UNIT, scAll, spAll, allTenderLabel, role, isSup, me, wide, toastMsg, toastNg, toast, tplOf, rel, hh, todayLabel, reqCls,
       todoReqs, rejectedCards, defTodos, draftSpots, pdfTodos, openPdfTodo, openDefects, todoCount, holdFilter, holdsList, selReqId, selReq, sched, selectReq, reqText, reqPhotos, lockedAfter, doSchedule, doReject, doStart, doCancel,
       pf, pfPreview, pfUrl, pfTpl, pfRec, pfSelf, pfSt, wfCls, pfCanLock, pfIsLocker, pfCanClose, pfCanVendor, pfCanUnfreeze, pfHint, pfDownloadBlank, pfDownloadCur, pfLock, pfCancel, wfUp, wfCert, wfVen, wfUnf, openWfUp, onWfUpFile, submitWfUp, openWfVen, onWfVenFile, submitWfVen, openWfCert, submitWfCert, openWfUnf, submitWfUnf, dlLog, leavePdf, isDirector, scList, scProgress, newForm, tenderOpts, swOpts, tplOpts, unitOpts, ut, cascade, openNew, createSc,
       cur, curTpl, stageTab, itemNo, saveMsg, docShow, linkShow, applyForm, readonly, stageList, curItem, shownItems, judged, total, stageStat, stageDone, ans, ensure, lockOf, hstate, hreq, itemEditable, itemIcon, signLocked, spItemEd,
