@@ -647,6 +647,13 @@ createApp({
       finally { sync.busy = false; syncSchedule(); }
     }
     watch([online, syncN], syncSchedule);
+
+    /* ---------- 離線準備：出門前把現場要用的資料與程式整批備齊，並記錄備妥時間；範本或文件有異動時提示重做 ----------
+     * 雛型沒有後端，資料原本就在本機 IndexedDB；這裡模擬「從伺服器下載」並實際檢查：程式快取、標案／單元／範本／參考文件是否齊全、儲存空間 */
+    const prep = reactive({ busy: false, step: '', result: null, saved: null });
+    const sigOf = () => d.templates.filter(t => t.status === 'published').map(t => t.id + '@' + t.version).sort().join(',') + '|' + d.docs.map(x => x.id + (x.file ? x.file.size : 0)).sort().join(',') + '|' + d.tenders.map(t => t.id).sort().join(',');
+    const prepStale = computed(() => !!prep.saved && prep.saved.sig !== sigOf());
+    const prepOk = computed(() => !!prep.saved && !prepStale.value);
     /* 其他頁面不放操作按鈕，只顯示狀態橫幅（點擊跳到「我的」）：離線中，或尚未／需重做離線準備 */
     const statusBar = computed(() => {
       if (view.value === 'me') return '';
@@ -656,12 +663,6 @@ createApp({
     });
     const barCls = computed(() => (online.value ? 'warn' : 'off'));
     watch(statusBar, v => { try { document.body.classList.toggle('has-bar', !!v); } catch (e) {} }, { immediate: true });
-    /* ---------- 離線準備：出門前把現場要用的資料與程式整批備齊，並記錄備妥時間；範本或文件有異動時提示重做 ----------
-     * 雛型沒有後端，資料原本就在本機 IndexedDB；這裡模擬「從伺服器下載」並實際檢查：程式快取、標案／單元／範本／參考文件是否齊全、儲存空間 */
-    const prep = reactive({ busy: false, step: '', result: null, saved: null });
-    const sigOf = () => d.templates.filter(t => t.status === 'published').map(t => t.id + '@' + t.version).sort().join(',') + '|' + d.docs.map(x => x.id + (x.file ? x.file.size : 0)).sort().join(',') + '|' + d.tenders.map(t => t.id).sort().join(',');
-    const prepStale = computed(() => !!prep.saved && prep.saved.sig !== sigOf());
-    const prepOk = computed(() => !!prep.saved && !prepStale.value);
     async function loadPrep() { prep.saved = (await Q.get('meta', 'offlinePrep:' + role.value + ':' + dept.value)) || null; }
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     async function runPrep() {

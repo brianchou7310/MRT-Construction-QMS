@@ -2,7 +2,7 @@
  * - 安裝時讀取 field.html，把它引用的 JS／CSS／圖片全部預先快取（版本字串 ?v= 變了就是新檔，自動更新）
  * - 開啟頁面：網路優先，失敗（離線）改用快取；靜態資源：快取優先，沒有才抓網路並存起來
  * - 只負責「App 能離線開啟」；資料本來就存在瀏覽器 IndexedDB */
-const CACHE = 'qms3-shell-v4';
+const CACHE = 'qms3-shell-v5';
 const PAGES = ['field.html'];
 const EXTRA = ['manifest.webmanifest', 'images/logo.png', 'images/icon-192.png', 'images/icon-512.png'];
 
@@ -33,10 +33,10 @@ self.addEventListener('fetch', e => {
   }
   if (!same) return;
   if (req.mode === 'navigate') {   // 頁面：網路優先，離線用快取（忽略 ?role= 等查詢字串）
-    e.respondWith(fetch(req).then(r => { if (r.ok) caches.open(CACHE).then(c => c.put(req, r.clone())); return r; })
+    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; })
       .catch(async () => (await caches.match(req, { ignoreSearch: true })) || (await caches.match('field.html')) || Response.error()));
     return;
   }
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) caches.open(CACHE).then(c => c.put(req, r.clone())); return r; })
+  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; })
     .catch(async () => (await caches.match(req, { ignoreSearch: true })) || Response.error())));
 });
