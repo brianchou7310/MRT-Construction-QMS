@@ -491,15 +491,13 @@ createApp({
     const signer = (key, title, u, roleName) => ({ key, title, name: u ? u.name : `（未設定${roleName}帳號）`, org: u ? `${u.name}・${u.org}` : '（示範帳號未設定）' });
     const signers = computed(() => {
       if (!signCtx.value) return []; const rec = signCtx.value.rec, tender = d.tenders.find(t => t.id === rec.tenderId) || {}, co = rec.contractor || tender.contractor;
-      // v4：廠商簽認人從該標案承攬廠商的「施工廠商人員」中挑選（同一人可擔任任一欄）
-      const pick = key => { const l = vendorsOf(co), id = signPick[key]; return l.find(u => u.id === id) || null; };
-      if (signCtx.value.kind === 'self') return [Object.assign(signer('site', '現場工程師（檢查人員）', pick('site'), VENDOR), { vendor: true }), Object.assign(signer('rep', '工地授權代表或其授權主管', pick('rep'), VENDOR), { vendor: true })];
+      // 廠商簽認欄（自主檢查表兩欄、抽查表隨同人員）不指定帳號，現場有人簽名即可，簽名欄記承攬廠商
+      const anon = (key, title) => ({ key, title, name: co || '施工廠商', org: (co || '承攬廠商') + '（不指定人員，現場有人簽名即可）', anon: true });
+      if (signCtx.value.kind === 'self') return [anon('site', '現場工程師（檢查人員）'), anon('rep', '工地授權代表或其授權主管')];
       const insp = isSup.value ? userOf(me.value.title) : userOf('捷運局工務所同仁');
       // 施工廠商隨同人員不指定帳號，現場有人簽名即可（簽名欄只記承攬廠商）
-      return [signer('insp', '監造工務所（抽查人員）', insp, '捷運局工務所同仁'), { key: 'att', title: '施工廠商隨同人員', name: co || '施工廠商', org: (co || '承攬廠商') + '（不指定人員，現場有人簽名即可）', anon: true }];
+      return [signer('insp', '監造工務所（抽查人員）', insp, '捷運局工務所同仁'), anon('att', '施工廠商隨同人員')];
     });
-    const signPick = reactive({ site: '', rep: '' });
-    const signVendors = computed(() => { if (!signCtx.value) return []; const rec = signCtx.value.rec, tender = d.tenders.find(t => t.id === rec.tenderId) || {}; return vendorsOf(rec.contractor || tender.contractor); });
     const signRec = computed(() => signCtx.value && (signCtx.value.kind === 'self' ? signCtx.value.rec : signCtx.value.rec));
     const signIdx = ref(0);
     const curSigner = computed(() => signers.value[signIdx.value]);
@@ -510,8 +508,6 @@ createApp({
     });
     async function openSign(kind, id) {
       const rec = kind === 'self' ? cur.value : sp.value;
-      { const tender = d.tenders.find(t => t.id === rec.tenderId) || {}, l = vendorsOf(rec.contractor || tender.contractor), mine = l.find(u => u.id === me.value.id);
-        signPick.site = (mine || l[0] || {}).id || ''; signPick.rep = (l.find(u => u.id !== signPick.site) || l[0] || {}).id || ''; }
       signCtx.value = { kind, id, rec }; signIdx.value = rec.signatures && rec.signatures[signers.value[0].key] ? 1 : 0; signAgree.value = false; drawn.value = false;
       signHash.value = await Q.hashOf(kind === 'self' ? { a: rec.answers, l: rec.linked, h: rec.hold } : { a: rec.answers, c: rec.calc });
       view.value = 'sign'; await nextTick(); initCanvas();
@@ -533,7 +529,6 @@ createApp({
     const saveSig = ref(true);
     async function confirmSign() {
       if (!drawn.value) return toast('請先在框內簽名', true); if (!signAgree.value) return toast('請勾選確認聲明', true);
-      if (curSigner.value.vendor && !signPick[curSigner.value.key]) return toast('請選擇簽認的廠商人員（需有該承攬廠商的施工廠商人員帳號）', true);
       const c = signCtx.value, s = curSigner.value, img = canvasEl.value.toDataURL('image/png');
       c.rec.signatures = c.rec.signatures || {}; c.rec.signatures[s.key] = { img, at: Date.now(), name: s.name };
       if (saveSig.value && !s.anon) await Q.put('meta', { id: 'sig-' + s.name, img });
@@ -782,7 +777,7 @@ createApp({
     });
 
     return {
-      Q, d, loaded, now, statusBar, barCls, scLockedBy, spLockedBy, photoPick, doPickPhoto, canWithdrawSig, withdrawSig, vendorId, vendorsOf, allDepts, signPick, signVendors, online, sync, syncN, syncGroups, syncText, flushSync, prep, prepOk, prepStale, runPrep, view, todoTab, tenderSel, dept, deptName, projOf, projOpts, docProj, docList, fc, fsp, scOpts, spOpts, setF, clearF, NO_UNIT, scAll, spAll, allTenderLabel, role, isSup, me, wide, toastMsg, toastNg, toast, tplOf, rel, hh, todayLabel, reqCls,
+      Q, d, loaded, now, statusBar, barCls, scLockedBy, spLockedBy, photoPick, doPickPhoto, canWithdrawSig, withdrawSig, vendorId, vendorsOf, allDepts, online, sync, syncN, syncGroups, syncText, flushSync, prep, prepOk, prepStale, runPrep, view, todoTab, tenderSel, dept, deptName, projOf, projOpts, docProj, docList, fc, fsp, scOpts, spOpts, setF, clearF, NO_UNIT, scAll, spAll, allTenderLabel, role, isSup, me, wide, toastMsg, toastNg, toast, tplOf, rel, hh, todayLabel, reqCls,
       todoReqs, rejectedCards, defTodos, draftSpots, pdfTodos, openPdfTodo, openDefects, todoCount, holdFilter, holdsList, selReqId, selReq, sched, selectReq, reqText, reqPhotos, lockedAfter, doSchedule, doReject, doStart, doCancel,
       pf, pfPreview, pfUrl, pfTpl, pfRec, pfSelf, pfSt, wfCls, pfCanLock, pfIsLocker, pfCanClose, pfCanVendor, pfCanUnfreeze, pfHint, pfDownloadBlank, pfDownloadCur, pfLock, pfCancel, wfUp, wfCert, wfVen, wfUnf, openWfUp, onWfUpFile, submitWfUp, openWfVen, onWfVenFile, submitWfVen, openWfCert, submitWfCert, openWfUnf, submitWfUnf, dlLog, leavePdf, isDirector, scList, scProgress, newForm, tenderOpts, swOpts, tplOpts, unitOpts, ut, cascade, openNew, createSc,
       cur, curTpl, stageTab, itemNo, saveMsg, docShow, linkShow, applyForm, readonly, stageList, curItem, shownItems, judged, total, stageStat, stageDone, ans, ensure, lockOf, hstate, hreq, itemEditable, itemIcon, signLocked, spItemEd,

@@ -330,8 +330,8 @@
   <div class="signgrid">
     <div class="card"><h4>簽認內容</h4><div class="kvr" v-for="r in signSummary"><span class="muted">{{ r[0] }}</span><b>{{ r[1] }}</b></div>
       <h4 class="mt">簽認人員</h4>
-      <div class="signer" v-for="(s,i) in signers" :key="s.key" :class="{on: i===signIdx}"><div><b>{{ s.title }}</b><div class="small muted" v-if="!s.vendor || (signCtx.rec.signatures && signCtx.rec.signatures[s.key])">{{ s.org }}</div><select v-else v-model="signPick[s.key]" @click.stop style="margin-top:4px;max-width:100%"><option value="">請選擇簽認人</option><option v-for="u in signVendors" :key="u.id" :value="u.id">{{ u.name }}・{{ u.org }}</option></select></div><span class="chip" :class="signCtx.rec.signatures && signCtx.rec.signatures[s.key] ? 'ok' : i===signIdx ? 'blue' : ''">{{ signCtx.rec.signatures && signCtx.rec.signatures[s.key] ? '已簽' : i===signIdx ? '簽名中' : '待簽' }}</span></div>
-      <div class="small muted mt">簽名綁定目前表單內容；簽名後修改任何判定或照片，簽名自動失效須重新簽認。兩欄都需簽名；<template v-if="signCtx.kind==='self'">簽認人可選該標案承攬廠商的任一位施工廠商人員（同一人亦可擔任兩欄），</template><template v-else>施工廠商隨同人員不指定帳號，現場廠商人員簽名即可，</template>可將平板交給對方當場簽。</div></div>
+      <div class="signer" v-for="(s,i) in signers" :key="s.key" :class="{on: i===signIdx}"><div><b>{{ s.title }}</b><div class="small muted">{{ s.org }}</div></div><span class="chip" :class="signCtx.rec.signatures && signCtx.rec.signatures[s.key] ? 'ok' : i===signIdx ? 'blue' : ''">{{ signCtx.rec.signatures && signCtx.rec.signatures[s.key] ? '已簽' : i===signIdx ? '簽名中' : '待簽' }}</span></div>
+      <div class="small muted mt">簽名綁定目前表單內容；簽名後修改任何判定或照片，簽名自動失效須重新簽認。兩欄都需簽名；廠商簽認欄不指定帳號，現場廠商人員簽名即可（同一人亦可擔任兩欄），可將平板交給對方當場簽。</div></div>
     <div class="card"><div class="row wrap"><h4 class="grow">{{ curSigner.title }} 請在框內手寫簽名</h4><button class="btn sm" @click="clearSign">清除重簽</button><button class="btn sm" v-if="!curSigner.anon" @click="applySaved">套用已存簽名</button></div>
       <div class="sigwrap"><canvas ref="canvasEl" @pointerdown="sDown" @pointermove="sMove" @pointerup="sUp" @pointerleave="sUp" @pointercancel="sUp"></canvas><div class="sigph" v-if="!drawn">用手指或觸控筆在此簽名</div></div>
       <label class="opt"><input type="checkbox" v-model="signAgree"> 本人確認本表係實地檢查後覈實記載，簽名後表單內容不得修改，如需更正必須以新版次辦理。</label>
@@ -513,7 +513,7 @@
 <script src="js/aijudge.js?v=20261203b"></script>
 <script src="js/formpdf.js?v=20261203b"></script>
 <script src="js/db.js?v=20261203d"></script>
-<script src="js/field.js?v=20261203d"></script>
+<script src="js/field.js?v=20261203e"></script>
 <script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function (e) { console.warn("離線快取未啟用：", e.message); }); });</script>
 </body>
 </html>
