@@ -51,6 +51,13 @@
 .steps .st.done i { background: #166534; color: #fff; } .steps .ln { flex: 1; height: 2px; background: var(--line); }
 .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 16px; }
 .hamburger { display: none; }
+/* 系統維護查詢頁：查詢列、表格、分頁、JSON 檢視 */
+.qbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .qbar > label { color: #5b6770; white-space: nowrap; } .qbar input[type=text], .qbar input[type=date] { width: auto; min-width: 150px; } .qbar .req { color: var(--ng); margin-right: 2px; } .qbar .grow { flex: 1; }
+.qtable th { background: #7fcce3; color: #0b3b4c; } .qtable th.c, .qtable td.c { text-align: center; } .qtable tbody tr:nth-child(even) td { background: #f3f5f7; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 14px; color: #5b6770; }
+.pager .pg { min-width: 32px; height: 32px; border: 0; border-radius: 4px; background: #eef1f4; color: #333; cursor: pointer; padding: 0 8px; } .pager .pg.on { background: var(--primary); color: #fff; font-weight: 700; } .pager .pg:disabled { opacity: .45; cursor: default; } .pager .pg.dots { display: inline-grid; place-items: center; background: none; cursor: default; }
+.pager .pg-jump { width: 56px; text-align: center; }
+pre.json { background: #f6f8fa; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; font-size: 13px; white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow: auto; margin: 4px 0 0; } pre.json.tall { max-height: 52vh; }
 .sign-box { height: 40px; border-bottom: 1px dashed #aaa; } .sign-img { max-height: 60px; }
 @media (max-width: 1100px) { .cols, .cols2, .cols3 { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 800px) {

@@ -2,7 +2,7 @@
  * - 安裝時讀取 field.html，把它引用的 JS／CSS／圖片全部預先快取（版本字串 ?v= 變了就是新檔，自動更新）
  * - 開啟頁面：網路優先，失敗（離線）改用快取；靜態資源：快取優先，沒有才抓網路並存起來
  * - 只負責「App 能離線開啟」；資料本來就存在瀏覽器 IndexedDB */
-const CACHE = 'qms4-shell-v4b';
+const CACHE = 'qms4-shell-v4c';
 const PAGES = ['field.html'];
 const EXTRA = ['manifest.webmanifest', 'images/logo.png', 'images/icon-192.png', 'images/icon-512.png'];
 

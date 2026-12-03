@@ -29,7 +29,7 @@ createApp({
       if (tenderFilter.value !== 'all' && !d.tenders.some(t => t.id === tenderFilter.value)) tenderFilter.value = 'all';
       now.value = Date.now(); loaded.value = true;
     }
-    function go(p) { page.value = p; location.hash = p; menuOpen.value = false; window.scrollTo(0, 0); }
+    function go(p) { page.value = p; location.hash = p; menuOpen.value = false; window.scrollTo(0, 0); audit('查詢', '初始化' + (titles[p] || p)); if (p === 'audit') auditSearch(); if (p === 'usage') usageSearch(); if (p === 'users') userSearch(); }
     window.addEventListener('hashchange', () => { page.value = fixPage((location.hash || '#holds').slice(1)); });
 
     /* ---------- 共用 ---------- */
@@ -342,7 +342,7 @@ createApp({
     function onType(it) { if (it.type !== 'linked') it.linked = ''; else if (!it.linked) it.linked = (linkOpts.value[0] || {}).code || ''; }
     // 連結表單選項：同分項工程、已發布的其他自主檢查表（取代寫死的表5-4～5-9）
     const linkOpts = computed(() => !edit.value ? [] : [...new Map(d.templates.filter(t => t.kind === 'self' && t.status === 'published' && t.subworkId === edit.value.subworkId && t.code !== edit.value.code).map(t => [t.code, { code: t.code, name: t.name }])).values()]);
-    const adminUser = computed(() => d.users.find(u => u.role === '系統管理員') || { name: '系統管理員', org: '' });
+    const adminUser = computed(() => d.users.find(u => (u.perms || []).includes('系統管理員')) || d.users.find(u => u.role === '系統管理員') || { name: '系統管理員', org: '' });
     function finalizeItems(t) {
       const order = Object.fromEntries(Q.stagesOf(t).map((s, i) => [s.key, i]));
       t.items = t.items.map((x, i) => [x, i]).sort((a, b) => (order[a[0].stage] ?? 99) - (order[b[0].stage] ?? 99) || a[1] - b[1]).map(x => x[0]);
@@ -823,18 +823,81 @@ createApp({
       const rec = { id: x.isNew ? x.code.trim() : x.id, code: x.isNew ? x.code.trim() : x.code, name: x.name.trim(), note: x.note || '', projKey: x.projKey, file: x.file || null, fileHistory: x.fileHistory || [], disabled: x.disabled || null };
       await Q.put('docs', rec); docForm.value = null; await load(); toast(rec.file ? '已儲存，現場作業可下載此文件' : '已儲存（尚未上傳檔案）');
     }
-    async function saveUser() { const x = userForm.value; if (!x.name.trim()) return toast('請輸入姓名', true); if (!x.id) x.id = Q.uid('U'); await Q.put('users', x); userForm.value = null; await load(); }
+    async function saveUser() {
+      const x = userForm.value; if (!(x.empNo || '').trim()) return toast('請輸入員工編號', true); if (!x.name.trim()) return toast('請輸入姓名', true);
+      x.empNo = x.empNo.trim(); if (d.users.some(u => u.empNo === x.empNo && u.id !== x.id)) return toast(`員工編號 ${x.empNo} 已存在`, true);
+      const isNew = !x.id; if (isNew) x.id = Q.uid('U'); x.perms = x.perms || []; await Q.put('users', x); audit(isNew ? '新增' : '修改', isNew ? '員工資料新增' : '員工資料修改', x, { id: x.id }); userForm.value = null; await load(); toast('已儲存');
+    }
     async function delRow(store, id) {
       if (store === 'docs') { const used = d.templates.filter(t => t.status === 'published' && (t.items || []).some(i => i.ref === id)); if (used.length) return toast(`文件 ${id} 仍被 ${used.length} 張範本引用（${used.slice(0, 3).map(t => '表' + t.code).join('、')}${used.length > 3 ? '…' : ''}），請先移除引用`, true); }
       if (store === 'docs') { const x = await Q.get('docs', id); if (!x) return; if (x.disabled) { delete x.disabled; await Q.put('docs', x); await load(); return toast('已重新啟用文件'); }
         if (!confirm('停用後現場作業與範本引用清單不再列出此文件；文件與檔案保留在系統（不刪除），可再啟用。確定停用？')) return; x.disabled = { at: Date.now() }; await Q.put('docs', x); await load(); return toast('已停用文件（檔案保留）'); }
-      if (!confirm('確定刪除？')) return; await Q.del(store, id); await load();
+      if (!confirm('確定刪除？')) return; await Q.del(store, id); audit('刪除', ({ users: '員工資料刪除' })[store] || store + ' 刪除', { id }, { id }); if (store === 'users') userForm.value = null; await load();
     }
     async function saveParams() {
       const p = d.params; ['holdAdvanceHours', 'replyHours', 'photoMaxKB', 'defectDueDays'].forEach(k => { p[k] = Number(p[k]) || 0; });
-      await Q.put('meta', Object.assign({ id: 'params' }, p)); toast('參數已儲存');
+      await Q.put('meta', Object.assign({ id: 'params' }, p)); audit('修改', '參數設定儲存', p); toast('參數已儲存');
     }
-    async function resetDemo() { if (!confirm('將清除所有資料並還原示範資料，確定？')) return; await Q.seed(true); await load(); toast('已還原示範資料'); }
+    async function resetDemo() { if (!confirm('將清除所有資料並還原示範資料，確定？')) return; await Q.seed(true); await load(); audit('修改', '還原示範資料'); toast('已還原示範資料'); }
+    /* ---------- 系統維護：人員作業權限維護、軌跡紀錄查詢、使用記錄查詢 ---------- */
+    // 後台操作者（雛型）：具「系統管理員」授權的帳號；正式版由登入帳號帶入
+    const logWho = () => { const u = adminUser.value; return { acct: u.empNo || u.id || 'admin', name: u.name, org: u.org || '', cat: Q.userCat(u) }; };
+    function audit(act, func, req, res) { if (!loaded.value) return; Q.logAction(logWho(), act, func, req, res); }
+    const logged = (fn, act, func, reqOf) => async (...a) => { let q = {}; try { q = reqOf ? reqOf(...a) : {}; } catch (e) { /* ignore */ } const r = await fn(...a); audit(act, func, q); return r; };
+    // 分頁（共 N 項、每頁筆數、頁碼、前往）
+    function makePager(src) {
+      const p = reactive({ page: 1, size: 10, jump: 1 });
+      p.total = computed(() => src.value.length); p.pages = computed(() => Math.max(1, Math.ceil(src.value.length / p.size)));
+      p.rows = computed(() => src.value.slice((p.page - 1) * p.size, p.page * p.size));
+      p.nums = computed(() => { const n = p.pages, c = p.page, out = []; for (let i = 1; i <= n; i++) if (i === 1 || i === n || Math.abs(i - c) <= 2) out.push(i); else if (out[out.length - 1] !== '…') out.push('…'); return out; });
+      p.go = n => { p.page = Math.min(p.pages, Math.max(1, Number(n) || 1)); p.jump = p.page; };
+      watch(() => [src.value.length, p.size], () => { if (p.page > p.pages) p.go(p.pages); });
+      return p;
+    }
+    // 人員作業權限維護
+    const uq = reactive({ empNo: '', name: '' }), uqOn = reactive({ empNo: '', name: '' });
+    const userList = computed(() => d.users.filter(u => (!uqOn.empNo || (u.empNo || '').includes(uqOn.empNo)) && (!uqOn.name || u.name.includes(uqOn.name))).sort((a, b) => String(a.empNo || '').localeCompare(String(b.empNo || ''))));
+    const userPg = makePager(userList);
+    function userSearch() { Object.assign(uqOn, { empNo: uq.empNo.trim(), name: uq.name.trim() }); userPg.go(1); audit('查詢', '員工列表查詢', Q.clone(uqOn), { total: userList.value.length }); }
+    function newUser() { userForm.value = { id: '', empNo: '', name: '', title: '', role: '捷運局人員', org: '', email: '', perms: [] }; }
+    const permForm = ref(null);
+    function openPerm(u) { permForm.value = { u: Q.clone(u), pick: Q.PERM_ITEMS[0] }; }
+    async function savePerms(f, act, item) { const u = await Q.get('users', f.u.id); if (!u) return; u.perms = f.u.perms; await Q.put('users', u); audit(act, '使用權限設定', { empNo: u.empNo, item }, { perms: u.perms }); await load(); }
+    async function addPerm() { const f = permForm.value; f.u.perms = f.u.perms || []; if (f.u.perms.includes(f.pick)) return toast(`已有「${f.pick}」授權`, true); f.u.perms.push(f.pick); await savePerms(f, '新增', f.pick); toast(`已加入授權：${f.pick}`); }
+    async function delPerm(item) {
+      const f = permForm.value; if (item === '系統管理員' && d.users.filter(u => (u.perms || []).includes('系統管理員')).length <= 1 && (f.u.perms || []).includes('系統管理員')) return toast('至少要保留一位系統管理員', true);
+      if (!confirm(`移除「${item}」授權？`)) return; f.u.perms = f.u.perms.filter(x => x !== item); await savePerms(f, '刪除', item); toast(`已移除授權：${item}`);
+    }
+    // 日期輸入（yyyy-mm-dd）與民國日期顯示
+    const ymd = t => { const x = new Date(t), z = n => String(n).padStart(2, '0'); return `${x.getFullYear()}-${z(x.getMonth() + 1)}-${z(x.getDate())}`; };
+    const dayRange = (a, b) => [a ? new Date(a + 'T00:00:00').getTime() : 0, b ? new Date(b + 'T00:00:00').getTime() + Q.D : Infinity];
+    const fmtSec = t => { if (!t) return ''; const x = new Date(t), z = n => String(n).padStart(2, '0'); return `${ymd(t)} ${z(x.getHours())}:${z(x.getMinutes())}:${z(x.getSeconds())}`; };
+    const fmtMin = t => (t ? fmtSec(t).slice(0, 16) : '');
+    const ACTS = ['查詢', '新增', '修改', '刪除', '匯出', '登入', '登出'];
+    // 軌跡紀錄查詢
+    const aq = reactive({ from: ymd(Date.now()), to: ymd(Date.now()), acct: '', act: '' }), auditRows = ref([]), auditDetail = ref(null);
+    const auditPg = makePager(auditRows);
+    async function auditSearch() {
+      if (!aq.from || !aq.to) return toast('請輸入操作期間', true); if (aq.from > aq.to) return toast('操作期間起日不可晚於迄日', true);
+      const [a, b] = dayRange(aq.from, aq.to), k = aq.acct.trim(); const req = { startDate: aq.from, endDate: aq.to, userAcct: k, actiCode: aq.act || '*' };
+      auditRows.value = (await Q.getAudit()).filter(x => x.at >= a && x.at < b && (!k || x.acct.includes(k) || x.name.includes(k)) && (!aq.act || x.act === aq.act)).sort((x, y) => y.at - x.at); auditPg.go(1);
+      audit('查詢', '軌跡紀錄列表查詢', req, { total: auditRows.value.length, actiCodeList: [{ text: '全部', value: '*' }].concat(ACTS.map(x => ({ text: x, value: x }))) });
+    }
+    // 使用記錄查詢：依帳號彙總期間內的登入次數、最後登入／登出時間
+    const uuq = reactive({ from: ymd(Date.now()), to: ymd(Date.now()), cat: '', acct: '', min: 0 }), usageRows = ref([]);
+    const usagePg = makePager(usageRows);
+    async function usageSearch() {
+      if (!uuq.from || !uuq.to) return toast('請輸入日期區間', true); if (uuq.from > uuq.to) return toast('日期區間起日不可晚於迄日', true);
+      const [a, b] = dayRange(uuq.from, uuq.to), k = uuq.acct.trim(), min = Number(uuq.min) || 0, m = new Map();
+      (await Q.getLogins()).filter(x => x.inAt >= a && x.inAt < b && (!uuq.cat || x.cat === uuq.cat) && (!k || x.acct.includes(k) || x.name.includes(k))).forEach(x => {
+        const r = m.get(x.acct) || { cat: x.cat, acct: x.acct, name: x.name, org: x.org, lastIn: 0, lastOut: 0, n: 0 }; r.n++;
+        if (x.inAt > r.lastIn) r.lastIn = x.inAt; if (x.outAt && x.outAt > r.lastOut) r.lastOut = x.outAt; m.set(x.acct, r);
+      });
+      usageRows.value = [...m.values()].filter(r => r.n > min).sort((x, y) => y.lastIn - x.lastIn); usagePg.go(1);
+      audit('查詢', '登入記錄列表查詢', { startDate: uuq.from, endDate: uuq.to, userType: uuq.cat || '*', userAcct: k, loginCountGt: min }, { total: usageRows.value.length });
+    }
+    const prettyJson = v => JSON.stringify(v == null ? {} : v, null, 2);
+
     /* ---------- 查詢統計：批次下載（表單版面 PDF） ---------- */
     const JS = { ok: '○', ng: '╳', na: '╱' };
     const isImg = u => typeof u === 'string' && /^data:image\//.test(u);
@@ -920,7 +983,7 @@ createApp({
       } catch (e) { console.error(e); toast('批次下載失敗：' + e.message, true); }
       finally { ex.busy = ''; }
     }
-    const navItems = [['g', '基本資料'], ['projects', '標案與分項工程'], ['templates', '表單範本'], ['docs', '參考文件'], ['g', '查驗作業'], ['holds', '停留點會驗', 'badge'], ['defects', '缺失追蹤', 'dbadge'], ['g', '查詢統計'], ['selfchecks', '自主檢查紀錄'], ['spots', '抽查紀錄'], ['export', '批次下載'], ['g', '系統'], ['users', '帳號與權限'], ['params', '參數設定']];
+    const navItems = [['g', '基本資料'], ['projects', '標案與分項工程'], ['templates', '表單範本'], ['docs', '參考文件'], ['g', '查驗作業'], ['holds', '停留點會驗', 'badge'], ['defects', '缺失追蹤', 'dbadge'], ['g', '查詢統計'], ['selfchecks', '自主檢查紀錄'], ['spots', '抽查紀錄'], ['export', '批次下載'], ['g', '系統維護'], ['users', '人員作業權限維護'], ['audit', '軌跡紀錄查詢'], ['usage', '使用記錄查詢'], ['params', '參數設定']];
     // 側邊選單：分組可收合（狀態記在 localStorage）
     const navTree = (() => { const t = []; navItems.forEach(n => { if (n[0] === 'g') t.push({ group: n[1], items: [] }); else if (t.length) t[t.length - 1].items.push(n); else t.push({ link: n }); }); return t; })();
     const collapsed = reactive((() => { try { return JSON.parse(localStorage.getItem('qms3-nav-collapsed') || '{}'); } catch (e) { return {}; } })());
@@ -933,16 +996,19 @@ createApp({
       await Q.ready; await load(); const l = tplList('self').sort((a, b) => b.items.length - a.items.length)[0]; if (l) pickTpl(l);
       Q.onChange(async () => { await load(); });
       setInterval(async () => { await Q.tickOverdue(); await load(); }, 30000);
+      Q.logLogin(logWho(), 'qms4-admin-sess'); window.addEventListener('pagehide', () => Q.logLogout(logWho(), 'qms4-admin-sess', true));
+      if (page.value === 'users') userSearch(); else if (page.value === 'audit') auditSearch(); else if (page.value === 'usage') usageSearch(); else audit('查詢', '初始化' + (titles[page.value] || page.value));
     });
 
     return {
       Q, d, now, loaded, page, menuOpen, toastMsg, toastNg, toast, go, tenderById, swById, tenderFilter, supervisors, reqCls, rel, openReqs, overdueReqs, openDefects, overdueDefects, weekHolds, todayAgenda, tplOf, usedCount,
-      progTender, progFilter, progRows, progCount, holdTab, holdTabs, holdCount, holdList, holdByDate, selReqId, selReq, calView, sched, lockedAfter, hoursBefore, doSchedule, doReject, doStart, doCancel,
+      progTender, progFilter, progRows, progCount, holdTab, holdTabs, holdCount, holdList, holdByDate, selReqId, selReq, calView, sched, lockedAfter, hoursBefore, doSchedule: logged(doSchedule, '修改', '停留點會驗排定', () => ({ reqId: selReqId.value, at: sched.dt, inspector: sched.inspector })), doReject: logged(doReject, '修改', '停留點會驗退回', () => ({ reqId: selReqId.value })), doStart: logged(doStart, '新增', '停留點會驗建立抽查紀錄', () => ({ reqId: selReqId.value })), doCancel: logged(doCancel, '修改', '停留點會驗取消', () => ({ reqId: selReqId.value })),
       addCalc, calcOf, pairOpts, pairCode, srcOf, pairItems, setSrc, srcDup, showSC, showSP, itemsOf, reqText, judgeText, spotCount, defCls, defText, defTab, defList, defAct, defShow,
-      selTenderId, selTender, treeGroups, tenderRefs, delTender, tDragId, tDragOver, tDragStart, tDragEnd, tDrop, grpOpen, grpIsOpen, treeOpen, swPick, treeAll, dept, deptName, setDept, allTenders, pick, pickData, pickSel, pickGroupAll, doPick, pickTender, pickSw, swSearch, swStatus, swPage, swPages, swPaged, swAll, swTplText, swHold, swForm, saveSw, moveSw, delSw, newTender, swImp, openSwImp, downloadSwSample, onSwFile, swImpOk, swImpBad, doSwImp,
-      tplSw, tplUnit, tplUnits, onBulkPdf, doPdfImport, pdfStageOpts, onEditOriginal, delOriginal, unitForm, unitTplN, openUnitForm, addUnit, delUnit, swGroups, selTplId, tplTab, edit, previewOn, tplList, tplHistory, pickTpl, editUsed, editStages, isPdf, newTplForm, onNewPdf, onEditPdf, createTpl, pdfUrl, downloadFile, wfCls, readPdf, TYPES, holdN, addItem, delItem, moveItem, onType, saveEdit, delTpl, syncFromSelf, bulk, openBulk, onBulkFile, bulkOk, bulkView, doBulk, downloadBulkSample, exportSubwork, stageForm, stageItemN, openStageForm, stageAdd, stageMove, stageDel, stagePreset, applyStages, STAGE_PRESETS, newTpl, exportXlsx, dragId, dragOver, onDragStart, onDragEnd, onDrop, itemImp, openItemImp, onItemFile, itemImpForm, itemImpView, itemImpErrs, doItemImp,
-      linkOpts, adminUser, swText, projOf, projOpts, projText, tendersOfProj, qf, qfOpts, qfList, qfSet, qfClear, ex, exOpts, exList, exRows, exSet, exClear, downloadRec, downloadBatch, recCode,
-      docForm, userForm, docProj, docList, editProj, refDocs, saveDoc, newDoc, editDoc, onDocFile, saveUser, delRow, saveParams, resetDemo, navItems, navTree, collapsed, toggleGroup, titles, todayStr
+      selTenderId, selTender, treeGroups, tenderRefs, delTender: logged(delTender, '刪除', '標案移除', x => ({ id: x.id, code: x.code })), tDragId, tDragOver, tDragStart, tDragEnd, tDrop, grpOpen, grpIsOpen, treeOpen, swPick, treeAll, dept, deptName, setDept, allTenders, pick, pickData, pickSel, pickGroupAll, doPick, pickTender, pickSw, swSearch, swStatus, swPage, swPages, swPaged, swAll, swTplText, swHold, swForm, saveSw: logged(saveSw, '修改', '分項工程儲存', () => swForm.value && { id: swForm.value.id, name: swForm.value.name }), moveSw, delSw: logged(delSw, '刪除', '分項工程刪除', x => ({ id: x.id, name: x.name })), newTender, swImp, openSwImp, downloadSwSample, onSwFile, swImpOk, swImpBad, doSwImp: logged(doSwImp, '新增', '分項工程匯入', () => ({ tenderId: selTenderId.value })),
+      tplSw, tplUnit, tplUnits, onBulkPdf, doPdfImport, pdfStageOpts, onEditOriginal, delOriginal, unitForm, unitTplN, openUnitForm, addUnit, delUnit, swGroups, selTplId, tplTab, edit, previewOn, tplList, tplHistory, pickTpl, editUsed, editStages, isPdf, newTplForm, onNewPdf, onEditPdf, createTpl: logged(createTpl, '新增', '表單範本新增'), pdfUrl, downloadFile, wfCls, readPdf, TYPES, holdN, addItem, delItem, moveItem, onType, saveEdit: logged(saveEdit, '修改', '表單範本儲存', () => edit.value && { id: edit.value.id, code: edit.value.code, name: edit.value.name }), delTpl: logged(delTpl, '刪除', '表單範本刪除', () => edit.value && { id: edit.value.id, code: edit.value.code }), syncFromSelf, bulk, openBulk, onBulkFile, bulkOk, bulkView, doBulk: logged(doBulk, '新增', '表單範本整批匯入', () => ({ file: bulk.value && bulk.value.fileName })), downloadBulkSample, exportSubwork, stageForm, stageItemN, openStageForm, stageAdd, stageMove, stageDel, stagePreset, applyStages, STAGE_PRESETS, newTpl, exportXlsx: logged(exportXlsx, '匯出', '表單範本匯出'), dragId, dragOver, onDragStart, onDragEnd, onDrop, itemImp, openItemImp, onItemFile, itemImpForm, itemImpView, itemImpErrs, doItemImp,
+      linkOpts, adminUser, swText, projOf, projOpts, projText, tendersOfProj, qf, qfOpts, qfList, qfSet, qfClear, ex, exOpts, exList, exRows, exSet, exClear, downloadRec, downloadBatch: logged(downloadBatch, '匯出', '批次下載', () => ({ count: exList.value.length })), recCode,
+      uq, userList, userPg, userSearch, newUser, permForm, openPerm, addPerm, delPerm, aq, auditRows, auditPg, auditSearch, auditDetail, uuq, usageRows, usagePg, usageSearch, ACTS, fmtSec, fmtMin, prettyJson,
+      docForm, userForm, docProj, docList, editProj, refDocs, saveDoc: logged(saveDoc, '修改', '參考文件儲存', () => docForm.value && { code: docForm.value.code, name: docForm.value.name }), newDoc, editDoc, onDocFile, saveUser, delRow, saveParams, resetDemo, navItems, navTree, collapsed, toggleGroup, titles, todayStr
     };
   }
 }).mount('#app');

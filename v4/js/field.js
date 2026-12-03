@@ -15,7 +15,7 @@ createApp({
     watch(dept, v => { try { localStorage.setItem('qms4-field-dept', v); } catch (e) { /* ignore */ } });
     const deptName = computed(() => (Q.DEPTS.find(x => x.id === dept.value) || {}).name || '');
     watch([role, dept], () => { if (loaded.value) load().then(() => loadPrep()); });
-    // 目前身分 → 對應「帳號與權限」中的使用者（不再寫死姓名與單位）
+    // 目前身分 → 對應「人員作業權限維護」中的使用者（不再寫死姓名與單位）
     // v4：廠商只有一種身分「施工廠商人員」，有該標案權限（承攬廠商）的人都可擔任檢查人員與工地授權代表簽認
     const VENDOR = '施工廠商人員';
     const ROLE_NAME = { contractor: VENDOR, supervisor: '捷運局工務所同仁', director: '捷運局工務所主任' };
@@ -487,8 +487,8 @@ createApp({
     /* ---------- 簽認 ---------- */
     const signCtx = ref(null), signHash = ref(''), signAgree = ref(false), canvasEl = ref(null);
     let drawn = ref(false), drawing = false, lastPt = null;
-    // 簽認人依「帳號與權限」帶入：廠商人員對應該標案承包商
-    const signer = (key, title, u, roleName) => ({ key, title, name: u ? u.name : `（未設定${roleName}帳號）`, org: u ? `${u.name}・${u.org}` : '請至後台「帳號與權限」新增' });
+    // 簽認人依「人員作業權限維護」帶入：廠商人員對應該標案承包商
+    const signer = (key, title, u, roleName) => ({ key, title, name: u ? u.name : `（未設定${roleName}帳號）`, org: u ? `${u.name}・${u.org}` : '請至後台「人員作業權限維護」新增' });
     const signers = computed(() => {
       if (!signCtx.value) return []; const rec = signCtx.value.rec, tender = d.tenders.find(t => t.id === rec.tenderId) || {}, co = rec.contractor || tender.contractor;
       // v4：廠商簽認人從該標案承攬廠商的「施工廠商人員」中挑選（同一人可擔任任一欄）
@@ -531,7 +531,7 @@ createApp({
     const saveSig = ref(true);
     async function confirmSign() {
       if (!drawn.value) return toast('請先在框內簽名', true); if (!signAgree.value) return toast('請勾選確認聲明', true);
-      if (curSigner.value.vendor && !signPick[curSigner.value.key]) return toast('請選擇簽認的廠商人員（後台「帳號與權限」需有該廠商的施工廠商人員）', true);
+      if (curSigner.value.vendor && !signPick[curSigner.value.key]) return toast('請選擇簽認的廠商人員（後台「人員作業權限維護」需有該廠商的施工廠商人員）', true);
       const c = signCtx.value, s = curSigner.value, img = canvasEl.value.toDataURL('image/png');
       c.rec.signatures = c.rec.signatures || {}; c.rec.signatures[s.key] = { img, at: Date.now(), name: s.name };
       if (saveSig.value) await Q.put('meta', { id: 'sig-' + s.name, img });
@@ -772,6 +772,11 @@ createApp({
       Q.onChange(async () => { await load(); if (cur.value) { const sc = await Q.get('selfChecks', cur.value.id); if (sc) cur.value.attachments = sc.attachments || []; if (sc && cur.value.status !== 'signed') { cur.value.hold = sc.hold; syncLinked(); } } if (sp.value) { const r = await Q.get('spotChecks', sp.value.id); if (r) sp.value.attachments = r.attachments || []; } });
       setInterval(async () => { await Q.tickOverdue(); await load(); }, 30000);
       window.addEventListener('beforeunload', () => { if (saveTimer) flush(); });
+      // 使用記錄：以目前身分記一次登入；切換身分視為登出再登入（雛型示範，正式版由捷運團隊帳號登入帶入）
+      const fieldWho = () => { const u = d.users.find(x => x.id === me.value.id); return u ? { acct: u.empNo || u.id, name: u.name, org: u.org, cat: Q.userCat(u) } : null; };
+      let lastWho = fieldWho(); if (lastWho) Q.logLogin(lastWho, 'qms4-field-sess');
+      watch(() => me.value.id, () => { const w = fieldWho(); if (!w || (lastWho && w.acct === lastWho.acct)) return; if (lastWho) Q.logLogout(lastWho, 'qms4-field-sess'); Q.logLogin(w, 'qms4-field-sess'); lastWho = w; });
+      window.addEventListener('pagehide', () => { if (lastWho) Q.logLogout(lastWho, 'qms4-field-sess', true); });
     });
 
     return {

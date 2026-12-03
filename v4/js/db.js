@@ -194,14 +194,7 @@
 
     // 參考文件
     [['CF671-PL-0032', 'Y01 站連續壁工計畫書', '第5章 品質管理（p.5-10~5-21）'], ['CF671-DW-0101', '連續壁施工圖', 'Y01 站 單元配置'], ['CF671-SP-0005', '施工規範 03310 混凝土', '坍度、溫度及試體規定'], ['CF671-SP-0007', '施工規範 02450 連續壁', '垂直度及穩定液管理']].forEach(d => out.docs.push({ id: d[0], code: d[0], name: d[1], note: d[2], projKey: 'CF670A' }));
-    out.users.push(
-      { id: 'U1', name: '系統管理員', role: '系統管理員', org: '第二區工程處', email: 'admin@example.com' },
-      { id: 'U2', name: '示範品管', role: '施工廠商人員', org: '大陸工程股份有限公司', email: 'qc@contractor.example.com' },
-      { id: 'U3', name: '示範工地主任', role: '施工廠商人員', org: '大陸工程股份有限公司', email: 'lead@contractor.example.com' },
-      { id: 'U6', name: '示範他廠人員', role: '施工廠商人員', org: '示範營造股份有限公司', email: 'staff@other.example.com' },
-      { id: 'U4', name: '示範工務所同仁', role: '捷運局工務所同仁', org: '捷運局工務所', email: 'sv@supervisor.example.com' },
-      { id: 'U5', name: '示範工務所主任', role: '捷運局工務所主任', org: '捷運局工務所', email: 'chief@supervisor.example.com' }
-    );
+    out.users.push(...SEED_USERS.map(u => Object.assign({}, u, USER_EXTRA[u.id] || {})));
     out.meta.push(clone(DEFAULT_PARAMS), { id: 'counter', req: 0, sc: 0, defect: 0, spot: 0 });
 
     // 自主檢查、停留點會驗、抽查紀錄、缺失追蹤不放示範資料，由使用者實際操作產生
@@ -416,12 +409,104 @@
     }
     for (const r of await all('requests')) if (r.inspector === '示範監造') { r.inspector = '示範工務所同仁'; await put('requests', r); }
   }
-  const ready = open().then(() => seed(false)).then(() => migrateTenders()).then(() => migrateDocs()).then(() => migrateRoles()).then(() => migrateSpots()).then(() => migratePdfWf()).then(() => postSeed()).then(() => tickOverdue());
+  const ready = open().then(() => seed(false)).then(() => migrateTenders()).then(() => migrateDocs()).then(() => migrateRoles()).then(() => migrateUsers()).then(() => migrateSpots()).then(() => migratePdfWf()).then(() => postSeed()).then(() => tickOverdue());
 
   async function getParams() { return Object.assign({}, DEFAULT_PARAMS, await get('meta', 'params') || {}); }
   async function counter(name) {
     const c = (await get('meta', 'counter')) || { id: 'counter' };
     c[name] = (c[name] || 0) + 1; await put('meta', c); return c[name];
+  }
+
+  /* ---------- 人員作業權限維護：員工編號、職稱、使用者類別、授權項目（v4 起授權項目只有「系統管理員」） ---------- */
+  const SEED_USERS = [
+    { id: 'U1', name: '系統管理員', role: '系統管理員', org: '第二區工程處', email: 'admin@example.com' },
+    { id: 'U2', name: '示範品管', role: '施工廠商人員', org: '大陸工程股份有限公司', email: 'qc@contractor.example.com' },
+    { id: 'U3', name: '示範工地主任', role: '施工廠商人員', org: '大陸工程股份有限公司', email: 'lead@contractor.example.com' },
+    { id: 'U6', name: '示範他廠人員', role: '施工廠商人員', org: '示範營造股份有限公司', email: 'staff@other.example.com' },
+    { id: 'U4', name: '示範工務所同仁', role: '捷運局工務所同仁', org: '捷運局工務所', email: 'sv@supervisor.example.com' },
+    { id: 'U5', name: '示範工務所主任', role: '捷運局工務所主任', org: '捷運局工務所', email: 'chief@supervisor.example.com' },
+    { id: 'U7', name: '劉清蘭', role: '捷運局人員', org: '工管處第五課', email: '' },
+    { id: 'U8', name: '王知民', role: '捷運局人員', org: '工管處第三課', email: '' },
+    { id: 'U9', name: '李真慧', role: '捷運局人員', org: '技術處第二課', email: '' },
+    { id: 'U10', name: '楊文絮', role: '捷運局人員', org: '工管處處本部', email: '' },
+    { id: 'U11', name: '陳政德', role: '捷運局人員', org: '工管處第五課', email: '' },
+    { id: 'U12', name: '張柏松', role: '捷運局人員', org: '技術處第一課', email: '' }
+  ];
+  const USER_EXTRA = {
+    U1: { empNo: '00000', title: '工程員', perms: ['系統管理員'] }, U2: { empNo: 'V1001', title: '品管人員' }, U3: { empNo: 'V1002', title: '工地主任' }, U6: { empNo: 'V2001', title: '品管人員' },
+    U4: { empNo: '11855', title: '幫工程司' }, U5: { empNo: '10934', title: '主任' }, U7: { empNo: '10749', title: '幫工程司' }, U8: { empNo: '10977', title: '幫工程司' },
+    U9: { empNo: '11033', title: '正工程司' }, U10: { empNo: '11108', title: '正工程司' }, U11: { empNo: '11283', title: '副工程司' }, U12: { empNo: '11343', title: '幫工程司' }
+  };
+  const PERM_ITEMS = ['系統管理員'];
+  const userCat = u => (u && u.role === '施工廠商人員' ? '廠商' : '捷運局');
+  async function migrateUsers() {
+    if (await get('meta', 'users4')) return;
+    const list = await all('users'), have = new Set(list.map(u => u.id));
+    for (const u of list) if (!u.empNo) { const x = USER_EXTRA[u.id] || { empNo: u.id, title: '' }; Object.assign(u, { empNo: x.empNo, title: x.title, perms: u.role === '系統管理員' ? ['系統管理員'] : (x.perms || []) }); await put('users', u); }
+    for (const u of SEED_USERS) if (!have.has(u.id) && /^U([7-9]|1[0-2])$/.test(u.id)) await put('users', Object.assign({}, u, USER_EXTRA[u.id]));
+    await put('meta', { id: 'users4', at: Date.now() });
+  }
+
+  /* ---------- 軌跡紀錄、使用記錄：雛型存在 meta（auditLog／loginLog），寫入不廣播；正式版由後端 API 統一寫入 ---------- */
+  const LOG_MAX = 2000;
+  let logQ = Promise.resolve();
+  const logRun = fn => (logQ = logQ.then(fn).catch(e => console.warn('log', e)));
+  const logSet = m => tx('meta', 'readwrite', st => st.put(clone(m)));
+  const OK = body => ({ header: { code: 'OK', msg: '作業正常', msg_obj: null }, body: body == null ? {} : body });
+  function logSafe(v, depth = 0) {   // 請求內容只留摘要：長字串（照片、檔案 dataURL）截斷、層數限制
+    if (v == null || typeof v === 'number' || typeof v === 'boolean') return v;
+    if (typeof v === 'string') return v.length > 120 ? v.slice(0, 60) + `…（共 ${v.length} 字）` : v;
+    if (depth > 3) return Array.isArray(v) ? `[${v.length} 筆]` : '{…}';
+    if (Array.isArray(v)) return v.length > 10 ? v.slice(0, 10).map(x => logSafe(x, depth + 1)).concat([`…共 ${v.length} 筆`]) : v.map(x => logSafe(x, depth + 1));
+    if (typeof v === 'object') { if (v instanceof Event) return '{event}'; const o = {}; Object.keys(v).slice(0, 30).forEach(k => { o[k] = logSafe(v[k], depth + 1); }); return o; }
+    return String(v);
+  }
+  function demoAudit(users) {
+    const out = [], u = id => users.find(x => x.id === id) || users[0];
+    const plan = [['U1', [['查詢', '初始化停留點會驗'], ['查詢', '初始化人員作業權限維護'], ['查詢', '員工列表查詢'], ['修改', '使用權限設定'], ['查詢', '初始化參數設定'], ['修改', '參數設定儲存']]],
+      ['U4', [['登入', '系統登入'], ['查詢', '初始化停留點會驗'], ['修改', '停留點會驗排定'], ['查詢', '初始化缺失追蹤']]],
+      ['U9', [['登入', '系統登入'], ['查詢', '初始化表單範本'], ['新增', '表單範本儲存'], ['查詢', '初始化參考文件'], ['新增', '參考文件儲存']]],
+      ['U11', [['登入', '系統登入'], ['查詢', '初始化自主檢查紀錄'], ['查詢', '初始化抽查紀錄'], ['匯出', '批次下載']]]];
+    let t = Date.now() - 6 * D;
+    for (let day = 0; day < 7; day++) plan.forEach(([id, acts], k) => {
+      if ((day + k) % 3 === 2) return; const who = u(id); let at = atDay(day - 6, 9 + k * 2, 5 + day * 3);
+      acts.forEach(([act, func], j) => { at += (3 + j * 2) * 60000; out.push({ id: 'AL-demo-' + out.length, at, acct: who.empNo || who.id, name: who.name, org: who.org, act, func, req: act === '查詢' ? {} : { id: 'demo-' + j }, res: OK(act === '查詢' ? { total: 10 + j } : { id: 'demo-' + j }) }); });
+    });
+    t = Date.now(); return out.filter(x => x.at < t);
+  }
+  function demoLogins(users) {
+    const out = [], plan = [['U1', [9, 13]], ['U4', [8, 14]], ['U5', [10]], ['U9', [9]], ['U11', [11, 15]], ['U2', [8, 13]], ['U3', [9]]];
+    for (let day = 0; day < 7; day++) plan.forEach(([id, hs], k) => {
+      const who = users.find(x => x.id === id); if (!who || (day + k) % 4 === 3) return;
+      hs.forEach((h, j) => { const inAt = atDay(day - 6, h, (k * 7 + j * 11) % 60), last = day === 6 && j === hs.length - 1; if (inAt > Date.now()) return; out.push({ id: 'LG-demo-' + out.length, cat: userCat(who), acct: who.empNo || who.id, name: who.name, org: who.org, inAt, outAt: last ? null : inAt + (40 + k * 13) * 60000 }); });
+    });
+    return out;
+  }
+  async function logDoc(id, demo) { let m = await get('meta', id); if (!m) { m = { id, items: demo((await all('users'))) }; await logSet(m); } return m; }
+  const getAudit = () => logQ.then(() => logDoc('auditLog', demoAudit)).then(m => m.items);
+  const getLogins = () => logQ.then(() => logDoc('loginLog', demoLogins)).then(m => m.items);
+  // 寫入軌跡紀錄：who = { acct, name, org }
+  function logAction(who, act, func, req, res) {
+    return logRun(async () => { const m = await logDoc('auditLog', demoAudit); m.items.push({ id: uid('AL'), at: Date.now(), acct: who.acct, name: who.name, org: who.org, act, func, req: logSafe(req == null ? {} : req), res: logSafe(res && res.header ? res : OK(res)) }); if (m.items.length > LOG_MAX) m.items.splice(0, m.items.length - LOG_MAX); await logSet(m); });
+  }
+  // 登入／登出：key 為本分頁 sessionStorage 鍵，重新整理不重複計次
+  const ssGet = k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+  const ssSet = (k, v) => { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) { /* ignore */ } };
+  function logLogin(who, key) {
+    return logRun(async () => {
+      const m = await logDoc('loginLog', demoLogins), sid = ssGet(key), cur = sid && m.items.find(x => x.id === sid);
+      if (cur && cur.acct === who.acct) { if (cur.outAt) { cur.outAt = null; await logSet(m); } return; }
+      const x = { id: uid('LG'), cat: who.cat || '捷運局', acct: who.acct, name: who.name, org: who.org, inAt: Date.now(), outAt: null }; m.items.push(x);
+      if (m.items.length > LOG_MAX) m.items.splice(0, m.items.length - LOG_MAX); await logSet(m); ssSet(key, x.id);
+      const a = await logDoc('auditLog', demoAudit); a.items.push({ id: uid('AL'), at: x.inAt, acct: who.acct, name: who.name, org: who.org, act: '登入', func: '系統登入', req: { acct: who.acct }, res: OK({ acct: who.acct, name: who.name }) }); await logSet(a);
+    });
+  }
+  function logLogout(who, key, keepKey) {
+    return logRun(async () => {
+      const sid = ssGet(key); if (!sid) return; const m = await logDoc('loginLog', demoLogins), cur = m.items.find(x => x.id === sid);
+      if (cur && !cur.outAt) { cur.outAt = Date.now(); await logSet(m); if (!keepKey) { const a = await logDoc('auditLog', demoAudit); a.items.push({ id: uid('AL'), at: cur.outAt, acct: cur.acct, name: cur.name, org: cur.org, act: '登出', func: '系統登出', req: {}, res: OK() }); await logSet(a); } }
+      if (!keepKey) ssSet(key, null);
+    });
   }
 
   /* ---------- 業務流程 ---------- */
@@ -755,6 +840,7 @@
     LINKED, JUDGE, STAGES, DEF_STAGES, stagesOf, stageName, HOLD_TEXT, REQ_TEXT, H, D,
     fmtDT, fmtD, fmtFull, toLocalInput, fromLocalInput, nextHour, atDay, relTime, uid, clone, hashOf,
     stageItems, stageDone, lockReason, holdState,
+    PERM_ITEMS, userCat, getAudit, getLogins, logAction, logLogin, logLogout,
     STEP_TEXT, PROJ_TYPE_TEXT, DEPTS, rocDate, sortTenders, tenderFromProj, tLabel, tenderInDept, projKey, projOptions,
     tickOverdue, newSelfCheck, saveSelf, applyHold, schedule, reject, spotOptions, startInspection, cancelInspection, withdrawDefect, reportFix, closeNotice, editLock, editUnlock, markUploaded, sigUpAt, setDepts, EDIT_LOCK_MS, recheckDefect, voidSelfCheck, findSelfDup, addAttachment, delAttachment, newSpotCheck, autoNa, migrateSpots, wfLock, wfCancel, wfUpload, wfVendorSign, wfClose, wfUnfreeze, pdfBlobUrl, downloadPdf, downloadAny, openAny, canPreview, fileToDataUrl, fmtSize, dataUrlSize, createDefect, isSelfDefect, finalizeSelf, finalizeSpot, setDefectStatus, saveTemplate, putMany, I, ensureKeys, baseId
   };

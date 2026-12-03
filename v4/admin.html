@@ -7,7 +7,7 @@
 <title>捷運施工查驗系統 - 後台管理 v4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/common.css?v=20261203a">
-<link rel="stylesheet" href="css/admin.css?v=20261203a">
+<link rel="stylesheet" href="css/admin.css?v=20261203b">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -332,8 +332,53 @@
     <td class="nowrap"><span class="chip" v-if="x.disabled">已停用</span> <button class="btn sm" @click="editDoc(x)">編輯</button> <button class="btn sm" :class="x.disabled?'':'danger'" @click="delRow('docs',x.id)">{{ x.disabled ? '啟用' : '停用' }}</button></td></tr></tbody></table></div>
 </template>
 <template v-if="page==='users'">
-  <div class="page-head"><div><h1>帳號與權限</h1><div class="muted">示範用名單，現場作業的簽認人員與監造指派來源。施工廠商人員的「單位」須填承攬廠商全名，即可看到該廠商承攬的標案，並擔任檢查人員或工地授權代表簽認。</div></div><button class="btn primary" @click="userForm={id:'',name:'',role:'施工廠商人員',org:'',email:''}">＋ 新增帳號</button></div>
-  <div class="card tbl-scroll"><table class="table"><thead><tr><th>姓名</th><th>角色</th><th>單位</th><th>Email</th><th></th></tr></thead><tbody><tr v-for="x in d.users" :key="x.id"><td>{{ x.name }}</td><td><span class="chip blue">{{ x.role }}</span></td><td>{{ x.org }}</td><td>{{ x.email }}</td><td class="nowrap"><button class="btn sm" @click="userForm=Q.clone(x)">編輯</button> <button class="btn sm danger" @click="delRow('users',x.id)">刪除</button></td></tr></tbody></table></div>
+  <div class="page-head"><div><h1>人員作業權限維護</h1><div class="muted">示範用名單，現場作業的簽認人員與工務所指派來源。施工廠商人員的「服務單位」須填承攬廠商全名，即可看到該廠商承攬的標案。授權項目只有「系統管理員」。</div></div></div>
+  <div class="card mb"><div class="qbar">
+    <label>員工編號</label><input type="text" v-model="uq.empNo" @keyup.enter="userSearch">
+    <label>員工姓名</label><input type="text" v-model="uq.name" @keyup.enter="userSearch">
+    <button class="btn primary" @click="userSearch">搜尋</button><button class="btn primary" @click="newUser">新增</button></div></div>
+  <div class="card tbl-scroll"><table class="table qtable"><thead><tr><th class="c" style="width:60px">序號</th><th style="width:110px">員工編號</th><th>服務單位</th><th style="width:140px">姓名</th><th style="width:140px">職稱</th><th class="c" style="width:200px">操作</th></tr></thead><tbody>
+    <tr v-if="!userPg.rows.length"><td colspan="6" class="muted">沒有符合條件的人員</td></tr>
+    <tr v-for="(x,i) in userPg.rows" :key="x.id"><td class="c">{{ (userPg.page-1)*userPg.size+i+1 }}</td><td>{{ x.empNo }}</td><td>{{ x.org }}</td><td>{{ x.name }} <span class="chip blue" v-if="(x.perms||[]).includes('系統管理員')">系統管理員</span></td><td>{{ x.title }}</td>
+      <td class="c nowrap"><button class="btn sm" @click="openPerm(x)">使用權限設定</button> <button class="btn sm" @click="userForm=Object.assign({perms:[]},Q.clone(x))">編輯</button></td></tr>
+  </tbody></table>
+  <div class="pager"><span>共 {{ userPg.total }} 項</span><select v-model.number="userPg.size" style="width:auto"><option :value="10">10項/頁</option><option :value="20">20項/頁</option><option :value="50">50項/頁</option></select>
+    <button class="pg" :disabled="userPg.page<=1" @click="userPg.go(userPg.page-1)">‹</button><template v-for="(n,i) in userPg.nums" :key="i"><span v-if="n==='…'" class="pg dots">…</span><button v-else class="pg" :class="{on: n===userPg.page}" @click="userPg.go(n)">{{ n }}</button></template><button class="pg" :disabled="userPg.page>=userPg.pages" @click="userPg.go(userPg.page+1)">›</button>
+    <span>前往</span><input type="number" min="1" :max="userPg.pages" v-model.number="userPg.jump" @keyup.enter="userPg.go(userPg.jump)" @change="userPg.go(userPg.jump)" class="pg-jump"><span>頁</span></div>
+  </div>
+</template>
+<template v-if="page==='audit'">
+  <div class="page-head"><div><h1>軌跡紀錄查詢</h1><div class="muted">查詢使用者在系統的操作軌跡（查詢、新增、修改、刪除、匯出、登入、登出），可檢視每筆的請求與回應內容。雛型的示範資料加上本機實際操作的紀錄。</div></div></div>
+  <div class="card mb"><div class="qbar">
+    <label><span class="req">*</span>操作期間</label><input type="date" v-model="aq.from"><span>~</span><input type="date" v-model="aq.to">
+    <label>使用者帳號</label><input type="text" v-model="aq.acct" @keyup.enter="auditSearch" placeholder="帳號或姓名">
+    <label>操作動作</label><select v-model="aq.act" style="width:auto;min-width:120px"><option value="">全部</option><option v-for="x in ACTS" :key="x">{{ x }}</option></select>
+    <button class="btn primary" @click="auditSearch">搜尋</button></div></div>
+  <div class="card tbl-scroll"><table class="table qtable"><thead><tr><th>使用者帳號</th><th>使用者名稱</th><th>使用者單位</th><th class="c">操作動作</th><th>業務功能</th><th>異動時間</th><th class="c">操作</th></tr></thead><tbody>
+    <tr v-if="!auditPg.rows.length"><td colspan="7" class="muted">沒有符合條件的紀錄</td></tr>
+    <tr v-for="x in auditPg.rows" :key="x.id"><td>{{ x.acct }}</td><td>{{ x.name }}</td><td>{{ x.org }}</td><td class="c">{{ x.act }}</td><td>{{ x.func }}</td><td class="nowrap">{{ fmtSec(x.at) }}</td><td class="c"><button class="btn sm" @click="auditDetail=x">詳細資料</button></td></tr>
+  </tbody></table>
+  <div class="pager"><span>共 {{ auditPg.total }} 項</span><select v-model.number="auditPg.size" style="width:auto"><option :value="10">10項/頁</option><option :value="20">20項/頁</option><option :value="50">50項/頁</option></select>
+    <button class="pg" :disabled="auditPg.page<=1" @click="auditPg.go(auditPg.page-1)">‹</button><template v-for="(n,i) in auditPg.nums" :key="i"><span v-if="n==='…'" class="pg dots">…</span><button v-else class="pg" :class="{on: n===auditPg.page}" @click="auditPg.go(n)">{{ n }}</button></template><button class="pg" :disabled="auditPg.page>=auditPg.pages" @click="auditPg.go(auditPg.page+1)">›</button>
+    <span>前往</span><input type="number" min="1" :max="auditPg.pages" v-model.number="auditPg.jump" @keyup.enter="auditPg.go(auditPg.jump)" @change="auditPg.go(auditPg.jump)" class="pg-jump"><span>頁</span></div>
+  </div>
+</template>
+<template v-if="page==='usage'">
+  <div class="page-head"><div><h1>使用記錄查詢</h1><div class="muted">依帳號彙總日期區間內的登入次數與最後登入／登出時間。雛型的示範資料加上本機開啟後台、現場作業的登入紀錄。</div></div></div>
+  <div class="card mb"><div class="qbar">
+    <label><span class="req">*</span>日期區間</label><input type="date" v-model="uuq.from"><span>~</span><input type="date" v-model="uuq.to">
+    <label>使用者類別</label><select v-model="uuq.cat" style="width:auto;min-width:110px"><option value="">全部</option><option>捷運局</option><option>廠商</option></select>
+    <label>使用者帳號</label><input type="text" v-model="uuq.acct" @keyup.enter="usageSearch" placeholder="帳號或姓名">
+    <label>登入次數大於</label><input type="number" min="0" v-model.number="uuq.min" style="width:90px;text-align:right">
+    <button class="btn primary" @click="usageSearch">搜尋</button></div></div>
+  <div class="card tbl-scroll"><table class="table qtable"><thead><tr><th>使用者類別</th><th>使用者帳號</th><th>使用者名稱</th><th>使用者單位</th><th>最後登入時間</th><th>最後登出時間</th><th class="right">登入次數</th></tr></thead><tbody>
+    <tr v-if="!usagePg.rows.length"><td colspan="7" class="muted">沒有符合條件的紀錄</td></tr>
+    <tr v-for="x in usagePg.rows" :key="x.acct"><td>{{ x.cat }}</td><td>{{ x.acct }}</td><td>{{ x.name }}</td><td>{{ x.org }}</td><td class="nowrap">{{ fmtMin(x.lastIn) }}</td><td class="nowrap">{{ fmtMin(x.lastOut) }}</td><td class="right">{{ x.n }}</td></tr>
+  </tbody></table>
+  <div class="pager"><span>共 {{ usagePg.total }} 項</span><select v-model.number="usagePg.size" style="width:auto"><option :value="10">10項/頁</option><option :value="20">20項/頁</option><option :value="50">50項/頁</option></select>
+    <button class="pg" :disabled="usagePg.page<=1" @click="usagePg.go(usagePg.page-1)">‹</button><template v-for="(n,i) in usagePg.nums" :key="i"><span v-if="n==='…'" class="pg dots">…</span><button v-else class="pg" :class="{on: n===usagePg.page}" @click="usagePg.go(n)">{{ n }}</button></template><button class="pg" :disabled="usagePg.page>=usagePg.pages" @click="usagePg.go(usagePg.page+1)">›</button>
+    <span>前往</span><input type="number" min="1" :max="usagePg.pages" v-model.number="usagePg.jump" @keyup.enter="usagePg.go(usagePg.jump)" @change="usagePg.go(usagePg.jump)" class="pg-jump"><span>頁</span></div>
+  </div>
 </template>
 <template v-if="page==='params'">
   <div class="page-head"><div><h1>參數設定</h1></div></div>
@@ -386,7 +431,24 @@
   <label class="dropzone" v-else><input type="file" hidden @change="onDocFile"><div class="ic">⬆</div><div>點擊選取檔案上傳</div></label>
   <div class="small muted mt">上傳後，現場作業「參考文件」與檢查項目的「參考文件」連結都可以下載。</div>
   <div class="foot"><button class="btn" @click="docForm=null">取消</button><button class="btn primary" @click="saveDoc">儲存</button></div></div></div>
-<div class="modal-bg" v-if="userForm" @click.self="userForm=null"><div class="modal"><h3>帳號</h3><div class="form-grid"><div><label class="f">姓名</label><input type="text" v-model="userForm.name"></div><div><label class="f">角色</label><select v-model="userForm.role"><option>系統管理員</option><option>施工廠商人員</option><option>捷運局工務所同仁</option><option>捷運局工務所主任</option></select></div><div><label class="f">單位</label><input type="text" v-model="userForm.org"></div><div><label class="f">Email</label><input type="email" v-model="userForm.email"></div></div><div class="foot"><button class="btn" @click="userForm=null">取消</button><button class="btn primary" @click="saveUser">儲存</button></div></div></div>
+<div class="modal-bg" v-if="userForm" @click.self="userForm=null"><div class="modal"><h3>{{ userForm.id ? '編輯' : '新增' }}人員</h3><div class="form-grid">
+  <div><label class="f">員工編號</label><input type="text" v-model="userForm.empNo"></div><div><label class="f">姓名</label><input type="text" v-model="userForm.name"></div>
+  <div><label class="f">服務單位</label><input type="text" v-model="userForm.org" placeholder="廠商人員填承攬廠商全名"></div><div><label class="f">職稱</label><input type="text" v-model="userForm.title"></div>
+  <div><label class="f">現場作業身分</label><select v-model="userForm.role"><option>捷運局人員</option><option>捷運局工務所同仁</option><option>捷運局工務所主任</option><option>施工廠商人員</option><option>系統管理員</option></select></div><div><label class="f">Email</label><input type="email" v-model="userForm.email"></div></div>
+  <div class="muted small mt">「系統管理員」授權請在列表按「使用權限設定」加入。</div>
+  <div class="foot"><button class="btn danger" v-if="userForm.id" @click="delRow('users',userForm.id)" style="margin-right:auto">刪除</button><button class="btn" @click="userForm=null">取消</button><button class="btn primary" @click="saveUser">儲存</button></div></div></div>
+<div class="modal-bg" v-if="permForm" @click.self="permForm=null"><div class="modal wide"><h3>使用權限設定</h3>
+  <div class="card mb"><div class="qbar"><label>員工編號</label><input type="text" :value="permForm.u.empNo" readonly style="width:110px"><span class="grow"></span><span>姓名：{{ permForm.u.name }}</span><span>職稱：{{ permForm.u.title || '—' }}</span><span>服務單位：{{ permForm.u.org }}</span><span class="grow"></span></div></div>
+  <div class="card"><div class="qbar mb"><label>授權項目</label><select v-model="permForm.pick" style="width:auto;min-width:200px"><option v-for="x in Q.PERM_ITEMS" :key="x">{{ x }}</option></select><button class="btn primary" @click="addPerm">加入</button></div>
+    <table class="table qtable"><thead><tr><th>授權項目</th><th class="c" style="width:120px">操作</th></tr></thead><tbody>
+      <tr v-if="!(permForm.u.perms||[]).length"><td colspan="2" class="muted">尚未授權</td></tr>
+      <tr v-for="x in permForm.u.perms" :key="x"><td>{{ x }}</td><td class="c"><button class="btn sm danger" @click="delPerm(x)">移除</button></td></tr></tbody></table></div>
+  <div class="foot"><button class="btn" @click="permForm=null">關閉</button></div></div></div>
+<div class="modal-bg" v-if="auditDetail" @click.self="auditDetail=null"><div class="modal wide"><h3>詳細資料</h3>
+  <div class="muted small mb">{{ auditDetail.acct }} {{ auditDetail.name }}・{{ auditDetail.act }}・{{ auditDetail.func }}・{{ fmtSec(auditDetail.at) }}</div>
+  <label class="f">請求內容</label><pre class="json">{{ prettyJson(auditDetail.req) }}</pre>
+  <label class="f mt">回應內容</label><pre class="json tall">{{ prettyJson(auditDetail.res) }}</pre>
+  <div class="foot"><button class="btn" @click="auditDetail=null">關閉</button></div></div></div>
 
 <!-- 新增表單範本 -->
 <div class="modal-bg" v-if="newTplForm" @click.self="newTplForm=null"><div class="modal"><h3>新增{{ newTplForm.kind==='self' ? '自主檢查表' : '抽查紀錄表' }}</h3>
@@ -504,7 +566,7 @@
 <script src="js/pdfimport.js?v=20261203a"></script>
 <script src="js/formpdf.js?v=20261203a"></script>
 <script src="js/projbase.js?v=20261203a"></script>
-<script src="js/db.js?v=20261203a"></script>
-<script src="js/admin.js?v=20261203a"></script>
+<script src="js/db.js?v=20261203c"></script>
+<script src="js/admin.js?v=20261203c"></script>
 </body>
 </html>
