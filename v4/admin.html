@@ -332,15 +332,15 @@
     <td class="nowrap"><span class="chip" v-if="x.disabled">已停用</span> <button class="btn sm" @click="editDoc(x)">編輯</button> <button class="btn sm" :class="x.disabled?'':'danger'" @click="delRow('docs',x.id)">{{ x.disabled ? '啟用' : '停用' }}</button></td></tr></tbody></table></div>
 </template>
 <template v-if="page==='users'">
-  <div class="page-head"><div><h1>人員作業權限維護</h1><div class="muted">示範用名單，現場作業的簽認人員與工務所指派來源。施工廠商人員的「服務單位」須填承攬廠商全名，即可看到該廠商承攬的標案。授權項目只有「系統管理員」。</div></div></div>
+  <div class="page-head"><div><h1>人員作業權限維護</h1><div class="muted">列出有授權項目的人員。人員基本資料（姓名、服務單位、職稱）依員工編號呼叫捷運局人事 pub API 取得，系統不另行維護；授權項目只有「系統管理員」。</div></div></div>
   <div class="card mb"><div class="qbar">
     <label>員工編號</label><input type="text" v-model="uq.empNo" @keyup.enter="userSearch">
     <label>員工姓名</label><input type="text" v-model="uq.name" @keyup.enter="userSearch">
     <button class="btn primary" @click="userSearch">搜尋</button><button class="btn primary" @click="newUser">新增</button></div></div>
-  <div class="card tbl-scroll"><table class="table qtable"><thead><tr><th class="c" style="width:60px">序號</th><th style="width:110px">員工編號</th><th>服務單位</th><th style="width:140px">姓名</th><th style="width:140px">職稱</th><th class="c" style="width:200px">操作</th></tr></thead><tbody>
+  <div class="card tbl-scroll"><table class="table qtable"><thead><tr><th class="c" style="width:60px">序號</th><th style="width:110px">員工編號</th><th>服務單位</th><th style="width:140px">姓名</th><th style="width:140px">職稱</th><th class="c" style="width:100px">操作</th></tr></thead><tbody>
     <tr v-if="!userPg.rows.length"><td colspan="6" class="muted">沒有符合條件的人員</td></tr>
-    <tr v-for="(x,i) in userPg.rows" :key="x.id"><td class="c">{{ (userPg.page-1)*userPg.size+i+1 }}</td><td>{{ x.empNo }}</td><td>{{ x.org }}</td><td>{{ x.name }} <span class="chip blue" v-if="(x.perms||[]).includes('系統管理員')">系統管理員</span></td><td>{{ x.title }}</td>
-      <td class="c nowrap"><button class="btn sm" @click="openPerm(x)">使用權限設定</button> <button class="btn sm" @click="userForm=Object.assign({perms:[]},Q.clone(x))">編輯</button></td></tr>
+    <tr v-for="(x,i) in userPg.rows" :key="x.id"><td class="c">{{ (userPg.page-1)*userPg.size+i+1 }}</td><td>{{ x.empNo }}</td><td>{{ x.org }}</td><td>{{ x.name }}</td><td>{{ x.title }}</td>
+      <td class="c nowrap"><button class="btn sm" @click="openPerm(x)">編輯</button></td></tr>
   </tbody></table>
   <div class="pager"><span>共 {{ userPg.total }} 項</span><select v-model.number="userPg.size" style="width:auto"><option :value="10">10項/頁</option><option :value="20">20項/頁</option><option :value="50">50項/頁</option></select>
     <button class="pg" :disabled="userPg.page<=1" @click="userPg.go(userPg.page-1)">‹</button><template v-for="(n,i) in userPg.nums" :key="i"><span v-if="n==='…'" class="pg dots">…</span><button v-else class="pg" :class="{on: n===userPg.page}" @click="userPg.go(n)">{{ n }}</button></template><button class="pg" :disabled="userPg.page>=userPg.pages" @click="userPg.go(userPg.page+1)">›</button>
@@ -431,18 +431,15 @@
   <label class="dropzone" v-else><input type="file" hidden @change="onDocFile"><div class="ic">⬆</div><div>點擊選取檔案上傳</div></label>
   <div class="small muted mt">上傳後，現場作業「參考文件」與檢查項目的「參考文件」連結都可以下載。</div>
   <div class="foot"><button class="btn" @click="docForm=null">取消</button><button class="btn primary" @click="saveDoc">儲存</button></div></div></div>
-<div class="modal-bg" v-if="userForm" @click.self="userForm=null"><div class="modal"><h3>{{ userForm.id ? '編輯' : '新增' }}人員</h3><div class="form-grid">
-  <div><label class="f">員工編號</label><input type="text" v-model="userForm.empNo"></div><div><label class="f">姓名</label><input type="text" v-model="userForm.name"></div>
-  <div><label class="f">服務單位</label><input type="text" v-model="userForm.org" placeholder="廠商人員填承攬廠商全名"></div><div><label class="f">職稱</label><input type="text" v-model="userForm.title"></div>
-  <div><label class="f">現場作業身分</label><select v-model="userForm.role"><option>捷運局人員</option><option>捷運局工務所同仁</option><option>捷運局工務所主任</option><option>施工廠商人員</option><option>系統管理員</option></select></div><div><label class="f">Email</label><input type="email" v-model="userForm.email"></div></div>
-  <div class="muted small mt">「系統管理員」授權請在列表按「使用權限設定」加入。</div>
-  <div class="foot"><button class="btn danger" v-if="userForm.id" @click="delRow('users',userForm.id)" style="margin-right:auto">刪除</button><button class="btn" @click="userForm=null">取消</button><button class="btn primary" @click="saveUser">儲存</button></div></div></div>
 <div class="modal-bg" v-if="permForm" @click.self="permForm=null"><div class="modal wide"><h3>使用權限設定</h3>
-  <div class="card mb"><div class="qbar"><label>員工編號</label><input type="text" :value="permForm.u.empNo" readonly style="width:110px"><span class="grow"></span><span>姓名：{{ permForm.u.name }}</span><span>職稱：{{ permForm.u.title || '—' }}</span><span>服務單位：{{ permForm.u.org }}</span><span class="grow"></span></div></div>
-  <div class="card"><div class="qbar mb"><label>授權項目</label><select v-model="permForm.pick" style="width:auto;min-width:200px"><option v-for="x in Q.PERM_ITEMS" :key="x">{{ x }}</option></select><button class="btn primary" @click="addPerm">加入</button></div>
+  <div class="card mb"><div class="qbar"><label>員工編號</label><input type="text" v-model="permForm.empNo" :readonly="!permForm.isNew" @keyup.enter="lookupEmp" @blur="lookupEmp" placeholder="輸入後按 Enter" style="width:150px">
+    <span class="muted small" v-if="permForm.busy">查詢人事資料中…</span><span class="small" style="color:var(--ng)" v-else-if="permForm.err">{{ permForm.err }}</span>
+    <template v-else-if="permForm.u"><span class="grow"></span><span>姓名：{{ permForm.u.name }}</span><span>職稱：{{ permForm.u.title || '—' }}</span><span>服務單位：{{ permForm.u.org }}</span><span class="grow"></span></template>
+    <span class="muted small" v-else>輸入員工編號，由人事 pub API 帶出姓名、職稱、服務單位</span></div></div>
+  <div class="card"><div class="qbar mb"><label>授權項目</label><select v-model="permForm.pick" style="width:auto;min-width:200px"><option v-for="x in Q.PERM_ITEMS" :key="x">{{ x }}</option></select><button class="btn primary" :disabled="!permForm.u" @click="addPerm">加入</button></div>
     <table class="table qtable"><thead><tr><th>授權項目</th><th class="c" style="width:120px">操作</th></tr></thead><tbody>
-      <tr v-if="!(permForm.u.perms||[]).length"><td colspan="2" class="muted">尚未授權</td></tr>
-      <tr v-for="x in permForm.u.perms" :key="x"><td>{{ x }}</td><td class="c"><button class="btn sm danger" @click="delPerm(x)">移除</button></td></tr></tbody></table></div>
+      <tr v-if="!permForm.u || !permForm.u.perms.length"><td colspan="2" class="muted">尚未授權</td></tr>
+      <tr v-else v-for="x in permForm.u.perms" :key="x"><td>{{ x }}</td><td class="c"><button class="btn sm danger" @click="delPerm(x)">移除</button></td></tr></tbody></table></div>
   <div class="foot"><button class="btn" @click="permForm=null">關閉</button></div></div></div>
 <div class="modal-bg" v-if="auditDetail" @click.self="auditDetail=null"><div class="modal wide"><h3>詳細資料</h3>
   <div class="muted small mb">{{ auditDetail.acct }} {{ auditDetail.name }}・{{ auditDetail.act }}・{{ auditDetail.func }}・{{ fmtSec(auditDetail.at) }}</div>
@@ -566,7 +563,7 @@
 <script src="js/pdfimport.js?v=20261203a"></script>
 <script src="js/formpdf.js?v=20261203a"></script>
 <script src="js/projbase.js?v=20261203a"></script>
-<script src="js/db.js?v=20261203c"></script>
-<script src="js/admin.js?v=20261203c"></script>
+<script src="js/db.js?v=20261203d"></script>
+<script src="js/admin.js?v=20261203d"></script>
 </body>
 </html>

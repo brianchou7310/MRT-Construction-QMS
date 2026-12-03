@@ -417,34 +417,47 @@
     c[name] = (c[name] || 0) + 1; await put('meta', c); return c[name];
   }
 
-  /* ---------- 人員作業權限維護：員工編號、職稱、使用者類別、授權項目（v4 起授權項目只有「系統管理員」） ---------- */
+  /* ---------- 帳號（users）：模擬「捷運團隊系統」（廠商）與 EIP（局內）登入帶入的帳號，現場作業的身分與簽認人來源；不在後台維護 ---------- */
   const SEED_USERS = [
     { id: 'U1', name: '系統管理員', role: '系統管理員', org: '第二區工程處', email: 'admin@example.com' },
     { id: 'U2', name: '示範品管', role: '施工廠商人員', org: '大陸工程股份有限公司', email: 'qc@contractor.example.com' },
     { id: 'U3', name: '示範工地主任', role: '施工廠商人員', org: '大陸工程股份有限公司', email: 'lead@contractor.example.com' },
     { id: 'U6', name: '示範他廠人員', role: '施工廠商人員', org: '示範營造股份有限公司', email: 'staff@other.example.com' },
     { id: 'U4', name: '示範工務所同仁', role: '捷運局工務所同仁', org: '捷運局工務所', email: 'sv@supervisor.example.com' },
-    { id: 'U5', name: '示範工務所主任', role: '捷運局工務所主任', org: '捷運局工務所', email: 'chief@supervisor.example.com' },
-    { id: 'U7', name: '劉清蘭', role: '捷運局人員', org: '工管處第五課', email: '' },
-    { id: 'U8', name: '王知民', role: '捷運局人員', org: '工管處第三課', email: '' },
-    { id: 'U9', name: '李真慧', role: '捷運局人員', org: '技術處第二課', email: '' },
-    { id: 'U10', name: '楊文絮', role: '捷運局人員', org: '工管處處本部', email: '' },
-    { id: 'U11', name: '陳政德', role: '捷運局人員', org: '工管處第五課', email: '' },
-    { id: 'U12', name: '張柏松', role: '捷運局人員', org: '技術處第一課', email: '' }
+    { id: 'U5', name: '示範工務所主任', role: '捷運局工務所主任', org: '捷運局工務所', email: 'chief@supervisor.example.com' }
   ];
-  const USER_EXTRA = {
-    U1: { empNo: '00000', title: '工程員', perms: ['系統管理員'] }, U2: { empNo: 'V1001', title: '品管人員' }, U3: { empNo: 'V1002', title: '工地主任' }, U6: { empNo: 'V2001', title: '品管人員' },
-    U4: { empNo: '11855', title: '幫工程司' }, U5: { empNo: '10934', title: '主任' }, U7: { empNo: '10749', title: '幫工程司' }, U8: { empNo: '10977', title: '幫工程司' },
-    U9: { empNo: '11033', title: '正工程司' }, U10: { empNo: '11108', title: '正工程司' }, U11: { empNo: '11283', title: '副工程司' }, U12: { empNo: '11343', title: '幫工程司' }
-  };
-  const PERM_ITEMS = ['系統管理員'];
+  const USER_EXTRA = { U1: { empNo: '00000' }, U2: { empNo: 'V1001' }, U3: { empNo: 'V1002' }, U6: { empNo: 'V2001' }, U4: { empNo: '11855' }, U5: { empNo: '10934' } };
   const userCat = u => (u && u.role === '施工廠商人員' ? '廠商' : '捷運局');
   async function migrateUsers() {
-    if (await get('meta', 'users4')) return;
-    const list = await all('users'), have = new Set(list.map(u => u.id));
-    for (const u of list) if (!u.empNo) { const x = USER_EXTRA[u.id] || { empNo: u.id, title: '' }; Object.assign(u, { empNo: x.empNo, title: x.title, perms: u.role === '系統管理員' ? ['系統管理員'] : (x.perms || []) }); await put('users', u); }
-    for (const u of SEED_USERS) if (!have.has(u.id) && /^U([7-9]|1[0-2])$/.test(u.id)) await put('users', Object.assign({}, u, USER_EXTRA[u.id]));
-    await put('meta', { id: 'users4', at: Date.now() });
+    if (await get('meta', 'users4b')) return;
+    for (const u of await all('users')) {
+      if (u.role === '捷運局人員') { await tx('users', 'readwrite', st => st.delete(u.id)); continue; }   // 12/03 上午版加入的示範人員移除（改由人事 API 查詢）
+      const x = USER_EXTRA[u.id] || {}, n = Object.assign({}, u, { empNo: u.empNo || x.empNo || u.id }); delete n.title; delete n.perms; await put('users', n);
+    }
+    await put('meta', { id: 'users4b', at: Date.now() });
+  }
+
+  /* ---------- 人員作業權限維護：員工基本資料一律由捷運局人事 pub API 依員工編號查詢（雛型以下列名單模擬），系統只存授權項目 ---------- */
+  const PUB_STAFF = [
+    ['00000', '測試帳戶', '技術處第三課', '工程員'], ['10749', '劉清蘭', '工管處第五課', '幫工程司'], ['10934', '示範工務所主任', '二區工程處土十所', '主任'], ['10977', '王知民', '工管處第三課', '幫工程司'],
+    ['11033', '李真慧', '技術處第二課', '正工程司'], ['11108', '楊文絮', '工管處處本部', '正工程司'], ['11283', '陳政德', '工管處第五課', '副工程司'], ['11343', '張柏松', '技術處第一課', '幫工程司'],
+    ['11422', '簡維德', '技術處第三課', '正工程司'], ['11513', '戴祥龍', '開發處第二課', '副工程司'], ['11855', '王之憲', '技術處第二課', '幫工程司'], ['19349', '吳彥勳', '一區工程處土三所', '幫工程司'],
+    ['12021', '林怡君', '二區工程處土十一所', '工程員'], ['12187', '黃建銘', '二區工程處水環二所', '幫工程司'], ['12305', '周美玲', '秘書室', '科員']
+  ].map(r => ({ empNo: r[0], name: r[1], org: r[2], title: r[3] }));
+  const PERM_ITEMS = ['系統管理員'];
+  // 模擬人事 pub API：GET /pub/api/employee/{empNo}，約 0.3 秒回應；查無回傳 null
+  const pubStaff = empNo => new Promise(res => setTimeout(() => res(clone(PUB_STAFF.find(x => x.empNo === String(empNo || '').trim()) || null)), 300));
+  const SEED_PERMS = [['00000', ['系統管理員']], ['11855', ['系統管理員']]];
+  async function getPermUsers() {
+    let m = await get('meta', 'permUsers');
+    if (!m) { m = { id: 'permUsers', items: SEED_PERMS.map(([no, perms]) => Object.assign({}, PUB_STAFF.find(x => x.empNo === no), { perms, at: Date.now() })) }; await tx('meta', 'readwrite', st => st.put(clone(m))); }
+    return m.items;
+  }
+  // 授權項目清空即自列表移除（人員資料不另存，以人事 API 為準；姓名等欄位為最後查詢的快照）
+  async function setPermUser(x) {
+    const items = (await getPermUsers()).filter(u => u.empNo !== x.empNo);
+    if ((x.perms || []).length) items.push({ empNo: x.empNo, name: x.name, org: x.org, title: x.title, perms: x.perms.slice(), at: Date.now() });
+    await put('meta', { id: 'permUsers', items }); return items;
   }
 
   /* ---------- 軌跡紀錄、使用記錄：雛型存在 meta（auditLog／loginLog），寫入不廣播；正式版由後端 API 統一寫入 ---------- */
@@ -461,24 +474,25 @@
     if (typeof v === 'object') { if (v instanceof Event) return '{event}'; const o = {}; Object.keys(v).slice(0, 30).forEach(k => { o[k] = logSafe(v[k], depth + 1); }); return o; }
     return String(v);
   }
+  // 示範紀錄的人員：局內取人事名單、廠商取帳號
+  const demoWho = (users, key) => { const st = PUB_STAFF.find(x => x.empNo === key); if (st) return Object.assign({ cat: '捷運局', acct: st.empNo }, st); const u = users.find(x => x.id === key); return u ? { cat: userCat(u), acct: u.empNo || u.id, name: u.name, org: u.org } : null; };
   function demoAudit(users) {
-    const out = [], u = id => users.find(x => x.id === id) || users[0];
-    const plan = [['U1', [['查詢', '初始化停留點會驗'], ['查詢', '初始化人員作業權限維護'], ['查詢', '員工列表查詢'], ['修改', '使用權限設定'], ['查詢', '初始化參數設定'], ['修改', '參數設定儲存']]],
-      ['U4', [['登入', '系統登入'], ['查詢', '初始化停留點會驗'], ['修改', '停留點會驗排定'], ['查詢', '初始化缺失追蹤']]],
-      ['U9', [['登入', '系統登入'], ['查詢', '初始化表單範本'], ['新增', '表單範本儲存'], ['查詢', '初始化參考文件'], ['新增', '參考文件儲存']]],
-      ['U11', [['登入', '系統登入'], ['查詢', '初始化自主檢查紀錄'], ['查詢', '初始化抽查紀錄'], ['匯出', '批次下載']]]];
-    let t = Date.now() - 6 * D;
-    for (let day = 0; day < 7; day++) plan.forEach(([id, acts], k) => {
-      if ((day + k) % 3 === 2) return; const who = u(id); let at = atDay(day - 6, 9 + k * 2, 5 + day * 3);
-      acts.forEach(([act, func], j) => { at += (3 + j * 2) * 60000; out.push({ id: 'AL-demo-' + out.length, at, acct: who.empNo || who.id, name: who.name, org: who.org, act, func, req: act === '查詢' ? {} : { id: 'demo-' + j }, res: OK(act === '查詢' ? { total: 10 + j } : { id: 'demo-' + j }) }); });
+    const out = [];
+    const plan = [['00000', [['查詢', '初始化停留點會驗'], ['查詢', '初始化人員作業權限維護'], ['查詢', '員工列表查詢'], ['修改', '使用權限設定'], ['查詢', '初始化參數設定'], ['修改', '參數設定儲存']]],
+      ['11855', [['登入', '系統登入'], ['查詢', '初始化軌跡紀錄查詢'], ['查詢', '軌跡紀錄列表查詢'], ['查詢', '初始化使用記錄查詢'], ['查詢', '登入記錄列表查詢']]],
+      ['11033', [['登入', '系統登入'], ['查詢', '初始化表單範本'], ['新增', '表單範本新增'], ['查詢', '初始化參考文件'], ['修改', '參考文件儲存']]],
+      ['11283', [['登入', '系統登入'], ['查詢', '初始化自主檢查紀錄'], ['查詢', '初始化抽查紀錄'], ['匯出', '批次下載']]]];
+    for (let day = 0; day < 7; day++) plan.forEach(([key, acts], k) => {
+      if ((day + k) % 3 === 2) return; const who = demoWho(users, key); if (!who) return; let at = atDay(day - 6, 9 + k * 2, 5 + day * 3);
+      acts.forEach(([act, func], j) => { at += (3 + j * 2) * 60000; out.push({ id: 'AL-demo-' + out.length, at, acct: who.acct, name: who.name, org: who.org, act, func, req: act === '查詢' ? {} : { id: 'demo-' + j }, res: OK(act === '查詢' ? { total: 10 + j } : { id: 'demo-' + j }) }); });
     });
-    t = Date.now(); return out.filter(x => x.at < t);
+    const t = Date.now(); return out.filter(x => x.at < t);
   }
   function demoLogins(users) {
-    const out = [], plan = [['U1', [9, 13]], ['U4', [8, 14]], ['U5', [10]], ['U9', [9]], ['U11', [11, 15]], ['U2', [8, 13]], ['U3', [9]]];
-    for (let day = 0; day < 7; day++) plan.forEach(([id, hs], k) => {
-      const who = users.find(x => x.id === id); if (!who || (day + k) % 4 === 3) return;
-      hs.forEach((h, j) => { const inAt = atDay(day - 6, h, (k * 7 + j * 11) % 60), last = day === 6 && j === hs.length - 1; if (inAt > Date.now()) return; out.push({ id: 'LG-demo-' + out.length, cat: userCat(who), acct: who.empNo || who.id, name: who.name, org: who.org, inAt, outAt: last ? null : inAt + (40 + k * 13) * 60000 }); });
+    const out = [], plan = [['00000', [9, 13]], ['11855', [8, 14]], ['10934', [10]], ['11033', [9]], ['11283', [11, 15]], ['U2', [8, 13]], ['U3', [9]]];
+    for (let day = 0; day < 7; day++) plan.forEach(([key, hs], k) => {
+      const who = demoWho(users, key); if (!who || (day + k) % 4 === 3) return;
+      hs.forEach((h, j) => { const inAt = atDay(day - 6, h, (k * 7 + j * 11) % 60), last = day === 6 && j === hs.length - 1; if (inAt > Date.now()) return; out.push({ id: 'LG-demo-' + out.length, cat: who.cat, acct: who.acct, name: who.name, org: who.org, inAt, outAt: last ? null : inAt + (40 + k * 13) * 60000 }); });
     });
     return out;
   }
@@ -840,7 +854,7 @@
     LINKED, JUDGE, STAGES, DEF_STAGES, stagesOf, stageName, HOLD_TEXT, REQ_TEXT, H, D,
     fmtDT, fmtD, fmtFull, toLocalInput, fromLocalInput, nextHour, atDay, relTime, uid, clone, hashOf,
     stageItems, stageDone, lockReason, holdState,
-    PERM_ITEMS, userCat, getAudit, getLogins, logAction, logLogin, logLogout,
+    PERM_ITEMS, PUB_STAFF, pubStaff, getPermUsers, setPermUser, userCat, getAudit, getLogins, logAction, logLogin, logLogout,
     STEP_TEXT, PROJ_TYPE_TEXT, DEPTS, rocDate, sortTenders, tenderFromProj, tLabel, tenderInDept, projKey, projOptions,
     tickOverdue, newSelfCheck, saveSelf, applyHold, schedule, reject, spotOptions, startInspection, cancelInspection, withdrawDefect, reportFix, closeNotice, editLock, editUnlock, markUploaded, sigUpAt, setDepts, EDIT_LOCK_MS, recheckDefect, voidSelfCheck, findSelfDup, addAttachment, delAttachment, newSpotCheck, autoNa, migrateSpots, wfLock, wfCancel, wfUpload, wfVendorSign, wfClose, wfUnfreeze, pdfBlobUrl, downloadPdf, downloadAny, openAny, canPreview, fileToDataUrl, fmtSize, dataUrlSize, createDefect, isSelfDefect, finalizeSelf, finalizeSpot, setDefectStatus, saveTemplate, putMany, I, ensureKeys, baseId
   };

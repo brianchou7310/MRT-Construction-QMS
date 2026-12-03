@@ -15,7 +15,7 @@ createApp({
     watch(dept, v => { try { localStorage.setItem('qms4-field-dept', v); } catch (e) { /* ignore */ } });
     const deptName = computed(() => (Q.DEPTS.find(x => x.id === dept.value) || {}).name || '');
     watch([role, dept], () => { if (loaded.value) load().then(() => loadPrep()); });
-    // 目前身分 → 對應「人員作業權限維護」中的使用者（不再寫死姓名與單位）
+    // 目前身分 → 對應帳號（模擬捷運團隊系統／EIP 登入帶入）（不再寫死姓名與單位）
     // v4：廠商只有一種身分「施工廠商人員」，有該標案權限（承攬廠商）的人都可擔任檢查人員與工地授權代表簽認
     const VENDOR = '施工廠商人員';
     const ROLE_NAME = { contractor: VENDOR, supervisor: '捷運局工務所同仁', director: '捷運局工務所主任' };
@@ -487,17 +487,18 @@ createApp({
     /* ---------- 簽認 ---------- */
     const signCtx = ref(null), signHash = ref(''), signAgree = ref(false), canvasEl = ref(null);
     let drawn = ref(false), drawing = false, lastPt = null;
-    // 簽認人依「人員作業權限維護」帶入：廠商人員對應該標案承包商
-    const signer = (key, title, u, roleName) => ({ key, title, name: u ? u.name : `（未設定${roleName}帳號）`, org: u ? `${u.name}・${u.org}` : '請至後台「人員作業權限維護」新增' });
+    // 簽認人依帳號帶入（模擬捷運團隊系統／EIP）：廠商人員對應該標案承包商
+    const signer = (key, title, u, roleName) => ({ key, title, name: u ? u.name : `（未設定${roleName}帳號）`, org: u ? `${u.name}・${u.org}` : '（示範帳號未設定）' });
     const signers = computed(() => {
       if (!signCtx.value) return []; const rec = signCtx.value.rec, tender = d.tenders.find(t => t.id === rec.tenderId) || {}, co = rec.contractor || tender.contractor;
       // v4：廠商簽認人從該標案承攬廠商的「施工廠商人員」中挑選（同一人可擔任任一欄）
       const pick = key => { const l = vendorsOf(co), id = signPick[key]; return l.find(u => u.id === id) || null; };
       if (signCtx.value.kind === 'self') return [Object.assign(signer('site', '現場工程師（檢查人員）', pick('site'), VENDOR), { vendor: true }), Object.assign(signer('rep', '工地授權代表或其授權主管', pick('rep'), VENDOR), { vendor: true })];
       const insp = isSup.value ? userOf(me.value.title) : userOf('捷運局工務所同仁');
-      return [signer('insp', '監造工務所（抽查人員）', insp, '捷運局工務所同仁'), Object.assign(signer('att', '施工廠商隨同人員', pick('att'), VENDOR), { vendor: true })];
+      // 施工廠商隨同人員不指定帳號，現場有人簽名即可（簽名欄只記承攬廠商）
+      return [signer('insp', '監造工務所（抽查人員）', insp, '捷運局工務所同仁'), { key: 'att', title: '施工廠商隨同人員', name: co || '施工廠商', org: (co || '承攬廠商') + '（不指定人員，現場有人簽名即可）', anon: true }];
     });
-    const signPick = reactive({ site: '', rep: '', att: '' });
+    const signPick = reactive({ site: '', rep: '' });
     const signVendors = computed(() => { if (!signCtx.value) return []; const rec = signCtx.value.rec, tender = d.tenders.find(t => t.id === rec.tenderId) || {}; return vendorsOf(rec.contractor || tender.contractor); });
     const signRec = computed(() => signCtx.value && (signCtx.value.kind === 'self' ? signCtx.value.rec : signCtx.value.rec));
     const signIdx = ref(0);
@@ -510,7 +511,7 @@ createApp({
     async function openSign(kind, id) {
       const rec = kind === 'self' ? cur.value : sp.value;
       { const tender = d.tenders.find(t => t.id === rec.tenderId) || {}, l = vendorsOf(rec.contractor || tender.contractor), mine = l.find(u => u.id === me.value.id);
-        signPick.site = (mine || l[0] || {}).id || ''; signPick.rep = (l.find(u => u.id !== signPick.site) || l[0] || {}).id || ''; signPick.att = (l[0] || {}).id || ''; }
+        signPick.site = (mine || l[0] || {}).id || ''; signPick.rep = (l.find(u => u.id !== signPick.site) || l[0] || {}).id || ''; }
       signCtx.value = { kind, id, rec }; signIdx.value = rec.signatures && rec.signatures[signers.value[0].key] ? 1 : 0; signAgree.value = false; drawn.value = false;
       signHash.value = await Q.hashOf(kind === 'self' ? { a: rec.answers, l: rec.linked, h: rec.hold } : { a: rec.answers, c: rec.calc });
       view.value = 'sign'; await nextTick(); initCanvas();
@@ -525,16 +526,17 @@ createApp({
     function sUp() { drawing = false; }
     function clearSign() { const c = canvasEl.value; c.getContext('2d').clearRect(0, 0, c.width, c.height); drawn.value = false; }
     async function applySaved() {
+      if (curSigner.value.anon) return;
       const m = await Q.get('meta', 'sig-' + curSigner.value.name); if (!m) return toast('尚無已存簽名，請先簽名並勾選「儲存簽名」', true);
       const img = new Image(); img.onload = () => { const c = canvasEl.value, r = c.getBoundingClientRect(); clearSign(); c.getContext('2d').drawImage(img, 0, 0, r.width, r.height); drawn.value = true; }; img.src = m.img;
     }
     const saveSig = ref(true);
     async function confirmSign() {
       if (!drawn.value) return toast('請先在框內簽名', true); if (!signAgree.value) return toast('請勾選確認聲明', true);
-      if (curSigner.value.vendor && !signPick[curSigner.value.key]) return toast('請選擇簽認的廠商人員（後台「人員作業權限維護」需有該廠商的施工廠商人員）', true);
+      if (curSigner.value.vendor && !signPick[curSigner.value.key]) return toast('請選擇簽認的廠商人員（需有該承攬廠商的施工廠商人員帳號）', true);
       const c = signCtx.value, s = curSigner.value, img = canvasEl.value.toDataURL('image/png');
       c.rec.signatures = c.rec.signatures || {}; c.rec.signatures[s.key] = { img, at: Date.now(), name: s.name };
-      if (saveSig.value) await Q.put('meta', { id: 'sig-' + s.name, img });
+      if (saveSig.value && !s.anon) await Q.put('meta', { id: 'sig-' + s.name, img });
       if (c.kind === 'self') await Q.put('selfChecks', Q.clone(c.rec)); else await Q.put('spotChecks', Q.clone(c.rec));
       if (signIdx.value < signers.value.length - 1) { signIdx.value++; signAgree.value = false; await nextTick(); initCanvas(); toast(`${s.title} 已簽認，請 ${signers.value[signIdx.value].title} 簽名`); return; }
       await Q.editUnlock(c.kind === 'self' ? 'selfChecks' : 'spotChecks', c.id, me.value.name);

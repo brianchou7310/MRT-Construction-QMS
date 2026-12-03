@@ -4,7 +4,7 @@ const { createApp, reactive, ref, computed, watch, onMounted, nextTick } = Vue;
 createApp({
   setup() {
     const Q = QMS;
-    const d = reactive({ tenders: [], subworks: [], templates: [], selfChecks: [], requests: [], spotChecks: [], defects: [], docs: [], users: [], params: {} });
+    const d = reactive({ tenders: [], subworks: [], templates: [], selfChecks: [], requests: [], spotChecks: [], defects: [], docs: [], users: [], perms: [], params: {} });
     const now = ref(Date.now());
     const loaded = ref(false);
     // 後台身份：系統管理員（全部）或部門（2J／2B／2F），記在 localStorage
@@ -21,6 +21,7 @@ createApp({
     async function load() {
       const [tenders, subworks, templates, selfChecks, requests, spotChecks, defects, docs, users, params] = await Promise.all(
         ['tenders', 'subworks', 'templates', 'selfChecks', 'requests', 'spotChecks', 'defects', 'docs', 'users'].map(s => Q.all(s)).concat([Q.getParams()]));
+      d.perms = await Q.getPermUsers();
       // 依後台身份（部門）只顯示該部門負責的標案及其資料；allTenders 保留全部，供「新增標案」判斷是否已加入
       allTenders.value = tenders;
       const vis = new Set(tenders.filter(t => Q.tenderInDept(t, dept.value)).map(t => t.id)), inT = x => vis.has(x.tenderId), keys = new Set(tenders.filter(t => vis.has(t.id)).map(Q.projKey));
@@ -342,7 +343,7 @@ createApp({
     function onType(it) { if (it.type !== 'linked') it.linked = ''; else if (!it.linked) it.linked = (linkOpts.value[0] || {}).code || ''; }
     // 連結表單選項：同分項工程、已發布的其他自主檢查表（取代寫死的表5-4～5-9）
     const linkOpts = computed(() => !edit.value ? [] : [...new Map(d.templates.filter(t => t.kind === 'self' && t.status === 'published' && t.subworkId === edit.value.subworkId && t.code !== edit.value.code).map(t => [t.code, { code: t.code, name: t.name }])).values()]);
-    const adminUser = computed(() => d.users.find(u => (u.perms || []).includes('系統管理員')) || d.users.find(u => u.role === '系統管理員') || { name: '系統管理員', org: '' });
+    const adminUser = computed(() => d.perms.find(u => (u.perms || []).includes('系統管理員')) || { empNo: 'admin', name: '系統管理員', org: '' });
     function finalizeItems(t) {
       const order = Object.fromEntries(Q.stagesOf(t).map((s, i) => [s.key, i]));
       t.items = t.items.map((x, i) => [x, i]).sort((a, b) => (order[a[0].stage] ?? 99) - (order[b[0].stage] ?? 99) || a[1] - b[1]).map(x => x[0]);
@@ -801,7 +802,7 @@ createApp({
     }
 
     /* ---------- 其他 ---------- */
-    const docForm = ref(null), userForm = ref(null);
+    const docForm = ref(null);
     // 參考文件：以區段標／單一標為鍵值，可依此篩選；範本項目只能引用同一區段標／單一標的文件
     const docProj = ref('');
     const docList = computed(() => d.docs.filter(x => !docProj.value || x.projKey === docProj.value).sort((a, b) => (a.projKey || '').localeCompare(b.projKey || '') || a.code.localeCompare(b.code)));
@@ -823,16 +824,11 @@ createApp({
       const rec = { id: x.isNew ? x.code.trim() : x.id, code: x.isNew ? x.code.trim() : x.code, name: x.name.trim(), note: x.note || '', projKey: x.projKey, file: x.file || null, fileHistory: x.fileHistory || [], disabled: x.disabled || null };
       await Q.put('docs', rec); docForm.value = null; await load(); toast(rec.file ? '已儲存，現場作業可下載此文件' : '已儲存（尚未上傳檔案）');
     }
-    async function saveUser() {
-      const x = userForm.value; if (!(x.empNo || '').trim()) return toast('請輸入員工編號', true); if (!x.name.trim()) return toast('請輸入姓名', true);
-      x.empNo = x.empNo.trim(); if (d.users.some(u => u.empNo === x.empNo && u.id !== x.id)) return toast(`員工編號 ${x.empNo} 已存在`, true);
-      const isNew = !x.id; if (isNew) x.id = Q.uid('U'); x.perms = x.perms || []; await Q.put('users', x); audit(isNew ? '新增' : '修改', isNew ? '員工資料新增' : '員工資料修改', x, { id: x.id }); userForm.value = null; await load(); toast('已儲存');
-    }
     async function delRow(store, id) {
       if (store === 'docs') { const used = d.templates.filter(t => t.status === 'published' && (t.items || []).some(i => i.ref === id)); if (used.length) return toast(`文件 ${id} 仍被 ${used.length} 張範本引用（${used.slice(0, 3).map(t => '表' + t.code).join('、')}${used.length > 3 ? '…' : ''}），請先移除引用`, true); }
       if (store === 'docs') { const x = await Q.get('docs', id); if (!x) return; if (x.disabled) { delete x.disabled; await Q.put('docs', x); await load(); return toast('已重新啟用文件'); }
         if (!confirm('停用後現場作業與範本引用清單不再列出此文件；文件與檔案保留在系統（不刪除），可再啟用。確定停用？')) return; x.disabled = { at: Date.now() }; await Q.put('docs', x); await load(); return toast('已停用文件（檔案保留）'); }
-      if (!confirm('確定刪除？')) return; await Q.del(store, id); audit('刪除', ({ users: '員工資料刪除' })[store] || store + ' 刪除', { id }, { id }); if (store === 'users') userForm.value = null; await load();
+      if (!confirm('確定刪除？')) return; await Q.del(store, id); audit('刪除', store + ' 刪除', { id }, { id }); await load();
     }
     async function saveParams() {
       const p = d.params; ['holdAdvanceHours', 'replyHours', 'photoMaxKB', 'defectDueDays'].forEach(k => { p[k] = Number(p[k]) || 0; });
@@ -841,7 +837,7 @@ createApp({
     async function resetDemo() { if (!confirm('將清除所有資料並還原示範資料，確定？')) return; await Q.seed(true); await load(); audit('修改', '還原示範資料'); toast('已還原示範資料'); }
     /* ---------- 系統維護：人員作業權限維護、軌跡紀錄查詢、使用記錄查詢 ---------- */
     // 後台操作者（雛型）：具「系統管理員」授權的帳號；正式版由登入帳號帶入
-    const logWho = () => { const u = adminUser.value; return { acct: u.empNo || u.id || 'admin', name: u.name, org: u.org || '', cat: Q.userCat(u) }; };
+    const logWho = () => { const u = adminUser.value; return { acct: u.empNo, name: u.name, org: u.org || '', cat: '捷運局' }; };
     function audit(act, func, req, res) { if (!loaded.value) return; Q.logAction(logWho(), act, func, req, res); }
     const logged = (fn, act, func, reqOf) => async (...a) => { let q = {}; try { q = reqOf ? reqOf(...a) : {}; } catch (e) { /* ignore */ } const r = await fn(...a); audit(act, func, q); return r; };
     // 分頁（共 N 項、每頁筆數、頁碼、前往）
@@ -856,17 +852,29 @@ createApp({
     }
     // 人員作業權限維護
     const uq = reactive({ empNo: '', name: '' }), uqOn = reactive({ empNo: '', name: '' });
-    const userList = computed(() => d.users.filter(u => (!uqOn.empNo || (u.empNo || '').includes(uqOn.empNo)) && (!uqOn.name || u.name.includes(uqOn.name))).sort((a, b) => String(a.empNo || '').localeCompare(String(b.empNo || ''))));
+    const userList = computed(() => d.perms.filter(u => (!uqOn.empNo || u.empNo.includes(uqOn.empNo)) && (!uqOn.name || u.name.includes(uqOn.name))).sort((a, b) => a.empNo.localeCompare(b.empNo)));
     const userPg = makePager(userList);
     function userSearch() { Object.assign(uqOn, { empNo: uq.empNo.trim(), name: uq.name.trim() }); userPg.go(1); audit('查詢', '員工列表查詢', Q.clone(uqOn), { total: userList.value.length }); }
-    function newUser() { userForm.value = { id: '', empNo: '', name: '', title: '', role: '捷運局人員', org: '', email: '', perms: [] }; }
+    // 使用權限設定：新增時輸入員工編號，呼叫人事 pub API 帶出姓名、職稱、服務單位；編輯時員工編號不可改
     const permForm = ref(null);
-    function openPerm(u) { permForm.value = { u: Q.clone(u), pick: Q.PERM_ITEMS[0] }; }
-    async function savePerms(f, act, item) { const u = await Q.get('users', f.u.id); if (!u) return; u.perms = f.u.perms; await Q.put('users', u); audit(act, '使用權限設定', { empNo: u.empNo, item }, { perms: u.perms }); await load(); }
-    async function addPerm() { const f = permForm.value; f.u.perms = f.u.perms || []; if (f.u.perms.includes(f.pick)) return toast(`已有「${f.pick}」授權`, true); f.u.perms.push(f.pick); await savePerms(f, '新增', f.pick); toast(`已加入授權：${f.pick}`); }
+    function openPerm(u) { permForm.value = { isNew: false, empNo: u.empNo, u: Q.clone(u), pick: Q.PERM_ITEMS[0], busy: false, err: '' }; }
+    function newUser() { permForm.value = { isNew: true, empNo: '', u: null, pick: Q.PERM_ITEMS[0], busy: false, err: '' }; }
+    async function lookupEmp() {
+      const f = permForm.value, no = f.empNo.trim(); if (!f.isNew || (f.u && f.u.empNo === no)) return; f.u = null; f.err = ''; if (!no) return;
+      const have = d.perms.find(u => u.empNo === no); if (have) { f.isNew = false; f.u = Q.clone(have); return; }
+      f.busy = true; const r = await Q.pubStaff(no); f.busy = false; if (permForm.value !== f || f.empNo.trim() !== no) return;
+      audit('查詢', '人事資料查詢（pub API）', { empNo: no }, r ? { empNo: r.empNo, name: r.name, title: r.title, org: r.org } : { found: false });
+      if (r) f.u = Object.assign(r, { perms: [] }); else f.err = `查無員工編號「${no}」的人事資料`;
+    }
+    async function savePerms(f, act, item) { await Q.setPermUser(f.u); audit(act, '使用權限設定', { empNo: f.u.empNo, item }, { perms: f.u.perms }); await load(); }
+    async function addPerm() {
+      const f = permForm.value; if (!f.u) return toast(f.empNo.trim() ? '請先確認員工編號（查無人事資料）' : '請輸入員工編號', true);
+      if (f.u.perms.includes(f.pick)) return toast(`已有「${f.pick}」授權`, true); f.u.perms.push(f.pick); await savePerms(f, '新增', f.pick); f.isNew = false; toast(`已加入授權：${f.pick}`);
+    }
     async function delPerm(item) {
-      const f = permForm.value; if (item === '系統管理員' && d.users.filter(u => (u.perms || []).includes('系統管理員')).length <= 1 && (f.u.perms || []).includes('系統管理員')) return toast('至少要保留一位系統管理員', true);
-      if (!confirm(`移除「${item}」授權？`)) return; f.u.perms = f.u.perms.filter(x => x !== item); await savePerms(f, '刪除', item); toast(`已移除授權：${item}`);
+      const f = permForm.value; if (item === '系統管理員' && d.perms.filter(u => u.perms.includes('系統管理員') && u.empNo !== f.u.empNo).length < 1) return toast('至少要保留一位系統管理員', true);
+      if (!confirm(`移除「${item}」授權？${f.u.perms.length === 1 ? '移除後此人員已無授權項目，將自列表移除。' : ''}`)) return;
+      f.u.perms = f.u.perms.filter(x => x !== item); await savePerms(f, '刪除', item); toast(`已移除授權：${item}`); if (!f.u.perms.length) permForm.value = null;
     }
     // 日期輸入（yyyy-mm-dd）與民國日期顯示
     const ymd = t => { const x = new Date(t), z = n => String(n).padStart(2, '0'); return `${x.getFullYear()}-${z(x.getMonth() + 1)}-${z(x.getDate())}`; };
@@ -1007,8 +1015,8 @@ createApp({
       selTenderId, selTender, treeGroups, tenderRefs, delTender: logged(delTender, '刪除', '標案移除', x => ({ id: x.id, code: x.code })), tDragId, tDragOver, tDragStart, tDragEnd, tDrop, grpOpen, grpIsOpen, treeOpen, swPick, treeAll, dept, deptName, setDept, allTenders, pick, pickData, pickSel, pickGroupAll, doPick, pickTender, pickSw, swSearch, swStatus, swPage, swPages, swPaged, swAll, swTplText, swHold, swForm, saveSw: logged(saveSw, '修改', '分項工程儲存', () => swForm.value && { id: swForm.value.id, name: swForm.value.name }), moveSw, delSw: logged(delSw, '刪除', '分項工程刪除', x => ({ id: x.id, name: x.name })), newTender, swImp, openSwImp, downloadSwSample, onSwFile, swImpOk, swImpBad, doSwImp: logged(doSwImp, '新增', '分項工程匯入', () => ({ tenderId: selTenderId.value })),
       tplSw, tplUnit, tplUnits, onBulkPdf, doPdfImport, pdfStageOpts, onEditOriginal, delOriginal, unitForm, unitTplN, openUnitForm, addUnit, delUnit, swGroups, selTplId, tplTab, edit, previewOn, tplList, tplHistory, pickTpl, editUsed, editStages, isPdf, newTplForm, onNewPdf, onEditPdf, createTpl: logged(createTpl, '新增', '表單範本新增'), pdfUrl, downloadFile, wfCls, readPdf, TYPES, holdN, addItem, delItem, moveItem, onType, saveEdit: logged(saveEdit, '修改', '表單範本儲存', () => edit.value && { id: edit.value.id, code: edit.value.code, name: edit.value.name }), delTpl: logged(delTpl, '刪除', '表單範本刪除', () => edit.value && { id: edit.value.id, code: edit.value.code }), syncFromSelf, bulk, openBulk, onBulkFile, bulkOk, bulkView, doBulk: logged(doBulk, '新增', '表單範本整批匯入', () => ({ file: bulk.value && bulk.value.fileName })), downloadBulkSample, exportSubwork, stageForm, stageItemN, openStageForm, stageAdd, stageMove, stageDel, stagePreset, applyStages, STAGE_PRESETS, newTpl, exportXlsx: logged(exportXlsx, '匯出', '表單範本匯出'), dragId, dragOver, onDragStart, onDragEnd, onDrop, itemImp, openItemImp, onItemFile, itemImpForm, itemImpView, itemImpErrs, doItemImp,
       linkOpts, adminUser, swText, projOf, projOpts, projText, tendersOfProj, qf, qfOpts, qfList, qfSet, qfClear, ex, exOpts, exList, exRows, exSet, exClear, downloadRec, downloadBatch: logged(downloadBatch, '匯出', '批次下載', () => ({ count: exList.value.length })), recCode,
-      uq, userList, userPg, userSearch, newUser, permForm, openPerm, addPerm, delPerm, aq, auditRows, auditPg, auditSearch, auditDetail, uuq, usageRows, usagePg, usageSearch, ACTS, fmtSec, fmtMin, prettyJson,
-      docForm, userForm, docProj, docList, editProj, refDocs, saveDoc: logged(saveDoc, '修改', '參考文件儲存', () => docForm.value && { code: docForm.value.code, name: docForm.value.name }), newDoc, editDoc, onDocFile, saveUser, delRow, saveParams, resetDemo, navItems, navTree, collapsed, toggleGroup, titles, todayStr
+      uq, userList, userPg, userSearch, newUser, permForm, openPerm, lookupEmp, addPerm, delPerm, aq, auditRows, auditPg, auditSearch, auditDetail, uuq, usageRows, usagePg, usageSearch, ACTS, fmtSec, fmtMin, prettyJson,
+      docForm, docProj, docList, editProj, refDocs, saveDoc: logged(saveDoc, '修改', '參考文件儲存', () => docForm.value && { code: docForm.value.code, name: docForm.value.name }), newDoc, editDoc, onDocFile, delRow, saveParams, resetDemo, navItems, navTree, collapsed, toggleGroup, titles, todayStr
     };
   }
 }).mount('#app');
