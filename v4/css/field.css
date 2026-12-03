@@ -141,11 +141,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .defitem { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; background: #fafcfd; }
 .defitem .photos { margin: 8px 0; }
 .steps span.on { font-weight: 700; color: var(--primary-d); }
-.offline-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 200; background: #b45309; color: #fff; text-align: center; font-size: 13px; padding: 4px 8px; }
-
-.sync-pill { position: fixed; right: 10px; top: 6px; z-index: 90; border: 0; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; box-shadow: 0 1px 4px rgba(0,0,0,.2); cursor: pointer; }
-.sync-pill.warn { background: #fef3c7; color: #92400e; } .sync-pill.busy { background: #dbeafe; color: #1e40af; } .sync-pill.off { background: #b45309; color: #fff; }
-.offline-bar { top: 36px; }
-/* 右上角同步狀態膠囊為 fixed，頁首與詳情區上緣預留空間，避免蓋住「新增」等按鈕；z-index 低於彈窗（100），不蓋住抽屜的關閉鈕 */
-.hdr, .fhdr { padding-top: 34px; }
-@media (min-width: 900px) { .detail, .detail.open { padding-top: 38px; } }
+/* 狀態橫幅（取代右上角膠囊與離線列）：離線／尚未離線準備，點擊跳到「我的」；「我的」頁籤的紅色徽章顯示待上傳筆數 */
+.status-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 200; background: #b45309; color: #fff; text-align: center; font-size: 13px; line-height: 20px; padding: 4px 8px; cursor: pointer; }
+.status-bar.warn { background: #fef3c7; color: #92400e; border-bottom: 1px solid #f59e0b; }
+.status-bar .go { font-weight: 700; }
+body.has-bar { padding-top: 30px; }
+body.has-bar .stab { top: 30px; }
