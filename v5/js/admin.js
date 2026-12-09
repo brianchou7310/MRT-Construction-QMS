@@ -20,7 +20,7 @@ createApp({
     const canTender = t => { t = tObj(t); return !!t.code && (isAdm.value || (isBureau.value && me.value.sections.includes(Q.projKey(t)))); };   // 區段標權限：維護區段標底下的標案（新增、移除、排序）
     const canSubwork = t => { t = tObj(t); return !!t.code && (isAdm.value || (isBureau.value && me.value.subs.includes(t.code))); };   // 子標權限：維護分項工程
     const canTplEdit = t => { t = tObj(t); return !!t.code && (isAdm.value || (isVendor.value && me.value.tenders.includes(t.code))); };   // 廠商標案權限：維護表單範本
-    const canTplReview = t => { t = tObj(t); return !!t.code && (isAdm.value || (isBureau.value && (me.value.sections.includes(Q.projKey(t)) || me.value.subs.includes(t.code)))); };   // 工務所：審核／解除鎖定
+    const canTplReview = t => { t = tObj(t); return !!t.code && (isAdm.value || (isBureau.value && (me.value.subs.includes(t.code) || (!t.parentCode && me.value.sections.includes(t.code))))); };   // 工務所：審核／解除鎖定（子標權限；單一標以本身權限）。區段標權限只管標案，不能審子標的範本
     const canAddTender = computed(() => isAdm.value || (isBureau.value && me.value.sections.length > 0));
     const canDoc = computed(() => !isVendor.value);   // 參考文件：局內人員可維護，廠商唯讀
     const guard = (ok, msg) => { if (!ok) { toast(msg, true); return false; } return true; };

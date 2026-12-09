@@ -194,11 +194,11 @@
 
     // v5：表單範本審查流程（review：draft 編輯中／submitted 送審中／locked 已定版）
     // 示範資料一律為已定版 v1；另做 2 張「v2 編輯中、v1 已定版」（鋼板樁、鋼筋）與 1 張「送審中」（模板組立），方便示範送審、定版、解除鎖定
-    out.templates.forEach(t => { t.review = 'locked'; t.reviewLog = [{ at: now - 30 * D, act: '核定', by: '示範工務所同仁', note: '初版核定定版', ver: 1 }]; });
+    out.templates.forEach(t => { t.review = 'locked'; t.reviewLog = [{ at: now - 30 * D, act: '核定', by: '王世章', note: '初版核定定版', ver: 1 }]; });
     ['TP-S1', 'TP-S9'].forEach(id => {
       const o = out.templates.find(t => t.id === id), n = clone(o);
       o.status = 'superseded'; n.id = id + '-v2'; n.version = 2; n.status = 'published'; n.review = 'draft';
-      n.reviewLog = o.reviewLog.concat({ at: now - 3 * D, act: '解除鎖定', by: '示範工務所同仁', note: '施工計畫書改版，請廠商修正檢查項目', ver: 1 });
+      n.reviewLog = o.reviewLog.concat({ at: now - 3 * D, act: '解除鎖定', by: '王世章', note: '施工計畫書改版，請廠商修正檢查項目', ver: 1 });
       n.items.push(I(n.items.length + 1, 'post', '改版新增檢查項目', '依計畫書第 2 版', {}));
       out.templates.push(n);
     });
@@ -438,7 +438,7 @@
     { id: 'U4', name: '示範工務所同仁', role: '捷運局工務所同仁', org: '捷運局工務所', email: 'sv@supervisor.example.com' },
     { id: 'U5', name: '示範工務所主任', role: '捷運局工務所主任', org: '捷運局工務所', email: 'chief@supervisor.example.com' }
   ];
-  const USER_EXTRA = { U1: { empNo: '00000' }, U2: { empNo: 'V1001' }, U3: { empNo: 'V1002' }, U6: { empNo: 'V2001' }, U4: { empNo: '11855' }, U5: { empNo: '10934' } };
+  const USER_EXTRA = { U1: { empNo: '00000' }, U2: { empNo: 'V1001' }, U3: { empNo: 'V1002' }, U6: { empNo: 'V2001' }, U4: { empNo: '18415' }, U5: { empNo: '18130' } };
   const userCat = u => (u && u.role === '施工廠商人員' ? '廠商' : '捷運局');
   async function migrateUsers() {
     if (await get('meta', 'users4b')) return;
@@ -450,12 +450,10 @@
   }
 
   /* ---------- 人員作業權限維護：員工基本資料一律由捷運局人事 pub API 依員工編號查詢（雛型以下列名單模擬），系統只存授權項目 ---------- */
-  const PUB_STAFF = [
-    ['00000', '測試帳戶', '技術處第三課', '工程員'], ['10749', '劉清蘭', '工管處第五課', '幫工程司'], ['10934', '示範工務所主任', '二區工程處土十所', '主任'], ['10977', '王知民', '工管處第三課', '幫工程司'],
-    ['11033', '李真慧', '技術處第二課', '正工程司'], ['11108', '楊文絮', '工管處處本部', '正工程司'], ['11283', '陳政德', '工管處第五課', '副工程司'], ['11343', '張柏松', '技術處第一課', '幫工程司'],
-    ['11422', '簡維德', '技術處第三課', '正工程司'], ['11513', '戴祥龍', '開發處第二課', '副工程司'], ['11855', '王之憲', '技術處第二課', '幫工程司'], ['19349', '吳彥勳', '一區工程處土三所', '幫工程司'],
-    ['12021', '林怡君', '二區工程處土十一所', '工程員'], ['12187', '黃建銘', '二區工程處水環二所', '幫工程司'], ['12305', '周美玲', '秘書室', '科員']
-  ].map(r => ({ empNo: r[0], name: r[1], org: r[2], title: r[3] }));
+  // 人事資料來源：js/emplbase.js（GetEmplAllTestData 全部同仁）；未載入時用下列少量示範資料
+  const PUB_STAFF = ((typeof window !== 'undefined' && Array.isArray(window.QMS_EMPLBASE) && window.QMS_EMPLBASE.length) ? window.QMS_EMPLBASE : [
+    ['00000', '測試帳戶', '技術處第三課', '工程員', ''], ['11855', '王之憲', '技術處第二課', '高級分析師', ''], ['18130', '王世章', '二區工程處土十所', '技正', '2J'], ['11699', '陳泓堯', '二區工程處水環二所', '正工程司', '2F']
+  ]).map(r => ({ empNo: r[0], name: r[1], org: r[2], title: r[3], dept: r[4] || '' }));
   const PERM_ITEMS = ['系統管理員'];
   // 模擬人事 pub API：GET /pub/api/employee/{empNo}，約 0.3 秒回應；查無回傳 null
   const pubStaff = empNo => new Promise(res => setTimeout(() => res(clone(PUB_STAFF.find(x => x.empNo === String(empNo || '').trim()) || null)), 300));
@@ -897,9 +895,9 @@
    * cat：管理／捷運局／廠商；dept：工務所代碼（對應標案 sectionId）；sections：區段標權限；subs：子標／單一標權限；tenders：廠商的標案權限 */
   const ADMIN_IDS = [
     { id: 'admin', name: '系統管理員', cat: '管理', empNo: '00000', org: '第二區工程處', dept: '', sections: [], subs: [], tenders: [], label: '系統管理員（全部權限，含所有標案）' },
-    { id: 'sec-2J', name: '王之憲', cat: '捷運局', empNo: '11855', org: '二區工程處土十所', dept: '2J', sections: ['CF670A'], subs: [], tenders: [], label: '工務所同仁 王之憲（2J，區段標權限 CF670A）' },
-    { id: 'sub-671', name: '林怡君', cat: '捷運局', empNo: '12021', org: '二區工程處土十所', dept: '2J', sections: [], subs: ['CF671'], tenders: [], label: '工務所同仁 林怡君（2J，子標權限 CF671）' },
-    { id: 'sub-624', name: '示範工務所同仁', cat: '捷運局', empNo: '11856', org: '二區工程處土十所', dept: '2J', sections: [], subs: ['CF624H'], tenders: [], label: '工務所同仁 示範工務所同仁（2J，子標權限 CF624H）' },
+    { id: 'st-2J', name: '王世章', cat: '捷運局', empNo: '18130', org: '二區工程處土十所', dept: '2J', sections: ['CF670A'], subs: ['CF671'], tenders: [], label: '工務所同仁 王世章（2J 土十所，區段標 CF670A＋子標 CF671）' },
+    { id: 'st-2J-b', name: '鄭彥愷', cat: '捷運局', empNo: '18415', org: '二區工程處土十所', dept: '2J', sections: ['CF670A'], subs: ['CF671'], tenders: [], label: '工務所同仁 鄭彥愷（2J 土十所，區段標 CF670A＋子標 CF671）' },
+    { id: 'st-2F', name: '陳泓堯', cat: '捷運局', empNo: '11699', org: '二區工程處水環二所', dept: '2F', sections: [], subs: ['CF624H'], tenders: [], label: '工務所同仁 陳泓堯（2F 水環二所，子標 CF624H）' },
     { id: 'ven-671', name: '示範品管', cat: '廠商', empNo: 'V1001', org: '大陸工程股份有限公司', dept: '', sections: [], subs: [], tenders: ['CF671'], label: '廠商 示範品管（大陸工程，標案權限 CF671）' },
     { id: 'ven-624', name: '示範工地主任', cat: '廠商', empNo: 'V1002', org: '大陸工程股份有限公司', dept: '', sections: [], subs: [], tenders: ['CF624H'], label: '廠商 示範工地主任（大陸工程，標案權限 CF624H）' }
   ];
