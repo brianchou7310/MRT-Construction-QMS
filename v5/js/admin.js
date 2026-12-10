@@ -633,7 +633,7 @@ createApp({
               const bk = base.items.findIndex((b, k) => k > p && k < q && !used.has(k) && Q.stageName(base, b.stage) === Q.stageName(t, i.stage));
               if (bk >= 0) { pairOf[ui] = bk; used.add(bk); }
             });
-            base.items.forEach((b, k) => { if (!used.has(k)) I.push([code, u, shared[k].no, '', '', '', '', '', '', '', '', 'Y', '']); });
+            base.items.forEach((b, k) => { if (!used.has(k)) I.push([code, u, shared[k].no, '', '', '', '', '', '', '', 'Y', '']); });
             let prevNo = null, prevStage = null, off = 0, nextPlain = base.items.length;
             for (let ui = 0; ui < t.items.length; ui++) {
               const i = t.items[ui], stn = Q.stageName(t, i.stage);
@@ -656,7 +656,7 @@ createApp({
         // 模擬匯入：依「共用＋單元覆蓋」展開後，項目順序要和系統內每個版本一致
         const simulate = (L, t) => {
           const m = new Map(); L.I.filter(r => r[1] === '').forEach(r => m.set(r[2], r));
-          if (t.unitNo && t !== base) L.I.filter(r => r[1] === t.unitNo).forEach(r => { if (r[11] === 'Y') m.delete(r[2]); else m.set(r[2], r); });
+          if (t.unitNo && t !== base) L.I.filter(r => r[1] === t.unitNo).forEach(r => { if (r[10] === 'Y') m.delete(r[2]); else m.set(r[2], r); });
           return [...m.values()].sort((a, b) => stIdx(a[3]) - stIdx(b[3]) || a[2] - b[2]).map(r => r[4]).join('\u0001');
         };
         let L = null;
