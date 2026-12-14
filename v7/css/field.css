@@ -145,8 +145,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 .status-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 200; background: #b45309; color: #fff; text-align: center; font-size: 0.8125rem; line-height: 20px; padding: 4px 8px; cursor: pointer; }
 .status-bar.warn { background: #fef3c7; color: #92400e; border-bottom: 1px solid #f59e0b; }
 .status-bar .go { font-weight: 700; }
-body.has-bar { padding-top: 30px; }
-body.has-bar .stab { top: 30px; }
+body.has-bar { padding-top: var(--barh, 30px); }
+body.has-bar .stab { top: var(--barh, 30px); }
+body.has-bar .modal-bg { top: var(--barh, 30px); }
+body.has-bar .shell, body.has-bar .form { min-height: calc(100vh - var(--barh, 30px)); }
+@media (min-width: 900px) {
+  body.has-bar .rail { top: var(--barh, 30px); height: calc(100vh - var(--barh, 30px)); }
+  body.has-bar .page, body.has-bar .form, body.has-bar .pdfv { height: calc(100vh - var(--barh, 30px)); }
+  body.has-bar .form { min-height: 0; }
+}
 
 /* ===== v7：內容區重新排版（頁首、選單不變）：清單併成單一面板、表單區改用分隔線 ===== */
 .grid-cards { margin: 12px 14px; background: #fff; border: 1px solid var(--cell-in); border-radius: 4px; }

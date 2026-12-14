@@ -6,8 +6,8 @@
 <link rel="icon" href="images/logo.png">
 <title>捷運施工查驗系統 - 後台管理 v7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css?v=20261214c">
-<link rel="stylesheet" href="css/admin.css?v=20261214c">
+<link rel="stylesheet" href="css/common.css?v=20261214d">
+<link rel="stylesheet" href="css/admin.css?v=20261214d">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -277,18 +277,22 @@
       <div class="muted small mt" v-if="!tplList('self').length && !tplList('spot').length">此分項尚未設定範本</div>
     </div>
     <div class="card tpl-edit" v-if="edit">
-      <div class="row wrap"><h2 class="grow">{{ edit.kind==='self'?'表'+edit.code+' ':'' }}{{ edit.name }} <span class="chip" v-if="edit.unitNo">單元 {{ edit.unitNo }}</span> <span class="chip" :class="edit.kind==='self'?'blue':'warn'">{{ edit.kind==='self'?'自主檢查表':'抽查紀錄表' }}</span> <span class="chip" :class="rvCls(edit)">v{{ edit.version }} {{ rvText(edit) }}</span></h2></div>
-      <div class="alert mt" :class="tplNote.cls">{{ tplNote.text }}</div>
-      <div class="row wrap mt" v-if="canEditTpl || canReviewTpl"><template v-if="rvOf(edit)==='draft' && canEditTpl"><button class="btn primary" @click="openReview('送審')">送審</button></template><template v-if="rvOf(edit)==='submitted' && canReviewTpl"><button class="btn green" @click="openReview('核定')">核定定版</button><button class="btn danger" @click="openReview('退回')">退回</button></template><template v-if="rvOf(edit)==='locked' && edit.status==='published' && canReviewTpl"><button class="btn amber" @click="openReview('解除鎖定')" title="計畫書改版時使用：舊版維持已定版，另建新版本讓廠商修改">解除鎖定</button></template></div>
-      <div class="muted small mt" v-if="edit.source">來源：{{ edit.source }}</div>
+      <div class="te-head">
+        <div class="te-title"><h2>{{ edit.kind==='self'?'表'+edit.code+' ':'' }}{{ edit.name }}</h2><span class="chip" v-if="edit.unitNo">單元 {{ edit.unitNo }}</span><span class="chip" :class="edit.kind==='self'?'blue':'warn'">{{ edit.kind==='self'?'自主檢查表':'抽查紀錄表' }}</span><span class="chip" :class="rvCls(edit)">v{{ edit.version }} {{ rvText(edit) }}</span></div>
+        <div class="te-actions"><template v-if="rvOf(edit)==='draft' && canEditTpl"><button class="btn" @click="openReview('送審')">送審</button></template><template v-if="rvOf(edit)==='submitted' && canReviewTpl"><button class="btn danger" @click="openReview('退回')">退回</button><button class="btn green" @click="openReview('核定')">核定定版</button></template><template v-if="rvOf(edit)==='locked' && edit.status==='published' && canReviewTpl"><button class="btn amber" @click="openReview('解除鎖定')" title="計畫書改版時使用：舊版維持已定版，另建新版本讓廠商修改">解除鎖定</button></template><button class="btn primary" :disabled="!tplEditable" @click="saveEdit">儲存</button></div>
+      </div>
+      <div class="alert te-note" :class="tplNote.cls">{{ tplNote.text }}</div>
       <fieldset class="plain-fs" :disabled="!tplEditable">
-      <div class="filecard compact mt"><div class="fic" style="background:#606266">原始</div><div class="grow"><b>原始表單</b>
-          <div class="muted small" v-if="edit.original">{{ edit.original.name }}・{{ Q.fmtSize(edit.original.size) }}・上傳於 {{ Q.fmtFull(edit.original.at) }}</div><div class="muted small" v-else>尚未上傳</div></div>
-        <a class="btn sm" v-if="edit.original" @click="Q.downloadAny(edit.original)">下載</a><label class="btn sm">{{ edit.original ? '重新上傳' : '上傳原始表單' }}<input type="file" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" @change="onEditOriginal"></label><button class="btn sm danger" v-if="edit.original" @click="delOriginal">移除</button></div>
-      <div class="row wrap mt"><label class="f" style="margin:0">填寫方式</label><div class="seg"><button :class="{on: edit.fillMode!=='pdf'}" @click="edit.fillMode='online'">線上表單</button><button :class="{on: edit.fillMode==='pdf'}" @click="edit.fillMode='pdf'">空白範本（PDF）</button></div></div>
+      <dl class="te-meta">
+        <div><dt>填寫方式</dt><dd><div class="seg"><button :class="{on: edit.fillMode!=='pdf'}" @click="edit.fillMode='online'">線上表單</button><button :class="{on: edit.fillMode==='pdf'}" @click="edit.fillMode='pdf'">空白範本（PDF）</button></div></dd></div>
+        <div class="te-file"><dt>原始表單</dt><dd><span class="te-fname" v-if="edit.original" :title="Q.fmtSize(edit.original.size)+'・上傳於 '+Q.fmtFull(edit.original.at)">{{ edit.original.name }}</span><span class="muted" v-else>尚未上傳</span><a class="btn sm" v-if="edit.original" @click="Q.downloadAny(edit.original)">下載</a><label class="btn sm">{{ edit.original ? '重新上傳' : '上傳' }}<input type="file" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" @change="onEditOriginal"></label><button class="btn sm danger" v-if="edit.original" @click="delOriginal">移除</button></dd></div>
+        <div v-if="edit.source"><dt>來源</dt><dd>{{ edit.source }}</dd></div>
+      </dl>
       </fieldset>
-      <div class="row wrap mt"><template v-if="edit.fillMode!=='pdf'"><button class="btn" @click="exportXlsx">匯出 Excel</button><button class="btn" :disabled="!tplEditable" @click="openItemImp">匯入檢查項目</button><button class="btn" @click="previewOn=true">預覽表單</button><button class="btn" v-if="edit.kind==='spot'" :disabled="!tplEditable" @click="syncFromSelf">從自主檢查表同步項目</button></template><span class="grow"></span><button class="btn danger" :disabled="!tplEditable || edit.version>1" :title="edit.version>1 ? '已改版的範本不可刪除（只有 v1 草稿可刪除）' : '只有編輯中的 v1 草稿可刪除'" @click="delTpl">刪除此表單</button><button class="btn primary" :disabled="!tplEditable" @click="saveEdit">儲存</button></div>
-      <div class="tabs mt"><template v-if="edit.fillMode!=='pdf'"><a :class="{on:tplTab==='items'}" @click="tplTab='items'">檢查項目</a><a :class="{on:tplTab==='head'}" @click="tplTab='head'">表頭與簽認欄</a><a :class="{on:tplTab==='defect'}" @click="tplTab='defect'">缺失複查設定</a></template><a v-else :class="{on:tplTab==='file'}" @click="tplTab='file'">範本檔案（PDF）</a><a :class="{on:tplTab==='ver'}" @click="tplTab='ver'">版本紀錄</a></div>
+      <div class="te-bar">
+        <div class="tabs"><template v-if="edit.fillMode!=='pdf'"><a :class="{on:tplTab==='items'}" @click="tplTab='items'">檢查項目</a><a :class="{on:tplTab==='head'}" @click="tplTab='head'">表頭與簽認欄</a><a :class="{on:tplTab==='defect'}" @click="tplTab='defect'">缺失複查設定</a></template><a v-else :class="{on:tplTab==='file'}" @click="tplTab='file'">範本檔案（PDF）</a><a :class="{on:tplTab==='ver'}" @click="tplTab='ver'">版本紀錄</a></div>
+        <div class="te-tools"><template v-if="edit.fillMode!=='pdf'"><button class="btn sm" @click="previewOn=true">預覽表單</button><button class="btn sm" @click="exportXlsx">匯出 Excel</button><button class="btn sm" :disabled="!tplEditable" @click="openItemImp">匯入檢查項目</button><button class="btn sm" v-if="edit.kind==='spot'" :disabled="!tplEditable" @click="syncFromSelf">從自主檢查表同步項目</button></template><button class="btn sm danger" :disabled="!tplEditable || edit.version>1" :title="edit.version>1 ? '已改版的範本不可刪除（只有 v1 草稿可刪除）' : '只有編輯中的 v1 草稿可刪除'" @click="delTpl">刪除此表單</button></div>
+      </div>
 
       <fieldset class="plain-fs" :disabled="!tplEditable">
       <template v-if="tplTab==='file' && edit.fillMode==='pdf'">
@@ -596,17 +600,17 @@
 </div>
 <script src="lib/vue.global.prod.js"></script>
 <script src="lib/xlsx.full.min.js"></script>
-<script src="templates/export-template.js?v=20261214c"></script>
-<script src="js/drawer.js?v=20261214c"></script>
-<script src="js/sample-pdfs.js?v=20261214c"></script>
+<script src="templates/export-template.js?v=20261214d"></script>
+<script src="js/drawer.js?v=20261214d"></script>
+<script src="js/sample-pdfs.js?v=20261214d"></script>
 <script src="lib/html2canvas.min.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jszip.min.js"></script>
-<script src="js/pdfimport.js?v=20261214c"></script>
-<script src="js/formpdf.js?v=20261214c"></script>
-<script src="js/projbase.js?v=20261214c"></script>
-<script src="js/emplbase.js?v=20261214c"></script>
-<script src="js/db.js?v=20261214c"></script>
+<script src="js/pdfimport.js?v=20261214d"></script>
+<script src="js/formpdf.js?v=20261214d"></script>
+<script src="js/projbase.js?v=20261214d"></script>
+<script src="js/emplbase.js?v=20261214d"></script>
+<script src="js/db.js?v=20261214d"></script>
 <script src="js/admin.js?v=20261210a"></script>
 </body>
 </html>

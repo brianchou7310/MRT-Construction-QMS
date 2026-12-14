@@ -724,6 +724,10 @@ createApp({
     });
     const barCls = computed(() => (online.value ? 'warn' : 'off'));
     watch(statusBar, v => { try { document.body.classList.toggle('has-bar', !!v); } catch (e) {} }, { immediate: true });
+    /* 提示條高度（手機可能換行）寫入 --barh，版面高度與抽屜依此扣除 */
+    const fitBar = () => nextTick(() => { const el = document.querySelector('.status-bar'); document.body.style.setProperty('--barh', (el ? el.offsetHeight : 0) + 'px'); });
+    watch([statusBar, loaded], fitBar, { immediate: true });
+    window.addEventListener('resize', fitBar);
     async function loadPrep() { prep.saved = (await Q.get('meta', 'offlinePrep:' + role.value + ':' + (role.value === 'contractor' ? vendorId.value : dept.value))) || null; }
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     async function runPrep() {

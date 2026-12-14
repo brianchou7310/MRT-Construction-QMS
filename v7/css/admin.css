@@ -184,3 +184,18 @@ fieldset.plain-fs:disabled input, fieldset.plain-fs:disabled select, fieldset.pl
 @media (max-width: 1100px) { .tpl-layout > .tpl-edit, .tpl-layout > .card { border-left: 0; border-top: 1px solid var(--cell-in); } }
 @media (max-width: 800px) { .pj-chip { max-width: 100%; } .params > div:first-child > div { grid-template-columns: 1fr; gap: 4px; } }
 .split-main > .pane:only-child { grid-column: 1 / -1; }
+
+/* 表單範本編輯區頁首：標題＋主要動作／狀態／屬性列／頁籤＋工具 */
+.te-head, .te-title, .te-actions, .te-bar, .te-tools, .te-meta, .te-meta dd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.te-head { justify-content: space-between; gap: 12px 16px; }
+.te-title h2 { margin: 0; }
+.te-actions { margin-left: auto; }
+.te-note { margin: 12px 0 0; }
+.te-meta { gap: 12px 32px; margin: 0; padding: 14px 0; }
+.te-meta > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.te-meta dt { color: var(--gray); font-size: .875rem; white-space: nowrap; }
+.te-meta dd { margin: 0; min-width: 0; }
+.te-fname { word-break: break-all; }
+.te-bar { justify-content: space-between; border-bottom: 1px solid var(--cell-in); margin-bottom: 12px; }
+.te-bar .tabs { border: 0; margin: 0; overflow: visible; flex-wrap: wrap; }
+.te-tools { margin-left: auto; padding: 6px 0; }
