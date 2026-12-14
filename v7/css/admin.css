@@ -200,3 +200,4 @@ fieldset.plain-fs:disabled input, fieldset.plain-fs:disabled select, fieldset.pl
 .te-bar .tabs { border: 0; margin: 0; overflow: visible; flex-wrap: wrap; }
 .te-tools { margin-left: auto; padding: 6px 0; }
 .page-head > .hint { margin-left: auto; }
+.tabs { overflow-y: hidden; }   /* overflow-x:auto 會讓多出的 1px 在 Windows 出現垂直捲軸 */
