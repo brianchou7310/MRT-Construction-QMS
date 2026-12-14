@@ -6,8 +6,8 @@
 <link rel="icon" href="images/logo.png">
 <title>捷運施工查驗系統 - 後台管理 v6</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css?v=20261214a">
-<link rel="stylesheet" href="css/admin.css?v=20261214a">
+<link rel="stylesheet" href="css/common.css?v=20261214b">
+<link rel="stylesheet" href="css/admin.css?v=20261214b">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -53,7 +53,6 @@
     <div class="crumbbar"><div class="crumbs"><button class="menu-btn" @click="menuOpen=!menuOpen" aria-label="選單"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button><a @click="go(homePage)" class="hide-sm">首頁</a><span class="sep hide-sm">&gt;</span><template v-if="crumbGroup"><span class="hide-sm">{{ crumbGroup }}</span><span class="sep hide-sm">&gt;</span></template><span>{{ titles[page] || '' }}</span></div><div class="cur">{{ titles[page] || '' }}</div><div></div></div>
 
     <div class="content">
-<div class="alert info mb id-note"><b>示範身分</b>　{{ idNote }}</div>
 
 <!-- ================= 停留點會驗管理 ================= -->
 <template v-if="page==='holds'">
@@ -112,7 +111,7 @@
 
 <!-- ================= 自主檢查 / 抽查紀錄 ================= -->
 <template v-if="page==='selfchecks'">
-  <div class="page-head"><div><h1>自主檢查紀錄</h1><div class="muted">廠商於現場填寫的自主檢查表（含草稿）</div></div></div>
+  <div class="page-head"><div><h1>自主檢查紀錄</h1></div></div>
   <div class="card mb"><div class="row wrap" style="gap:8px">
     <select :value="qf.self.proj" @change="qfSet('self','proj',$event.target.value)" style="width:auto"><option value="">全部區段標／單一標</option><option v-for="o in projOpts" :key="o.v" :value="o.v">{{ o.l }}</option></select>
     <select :value="qf.self.tender" @change="qfSet('self','tender',$event.target.value)" style="width:auto;max-width:260px"><option value="">全部標號</option><option v-for="t in tendersOfProj(qf.self.proj)" :key="t.id" :value="t.id">{{ Q.tLabel(t) }}</option></select>
@@ -129,7 +128,7 @@
   </tbody></table></div>
 </template>
 <template v-if="page==='spots'">
-  <div class="page-head"><div><h1>抽查紀錄</h1><div class="muted">監造於現場填寫的抽查記錄表（檢驗停留點會驗或隨機抽查）</div></div></div>
+  <div class="page-head"><div><h1>抽查紀錄</h1></div></div>
   <div class="card mb"><div class="row wrap" style="gap:8px">
     <select :value="qf.spot.proj" @change="qfSet('spot','proj',$event.target.value)" style="width:auto"><option value="">全部區段標／單一標</option><option v-for="o in projOpts" :key="o.v" :value="o.v">{{ o.l }}</option></select>
     <select :value="qf.spot.tender" @change="qfSet('spot','tender',$event.target.value)" style="width:auto;max-width:260px"><option value="">全部標號</option><option v-for="t in tendersOfProj(qf.spot.proj)" :key="t.id" :value="t.id">{{ Q.tLabel(t) }}</option></select>
@@ -147,7 +146,7 @@
   </tbody></table></div>
 </template>
 <template v-if="page==='export'">
-  <div class="page-head"><div><h1>批次下載</h1><div class="muted">依查詢條件下載自主檢查表、抽查紀錄表的填寫內容（表單版面 PDF）。批次下載會打包成 ZIP，並附「下載清單.xlsx」；以空白範本 PDF 填寫的紀錄附簽名後的 PDF。</div></div></div>
+  <div class="page-head"><div><h1>批次下載</h1></div></div>
   <div class="card mb"><div class="row wrap" style="gap:8px">
     <select :value="ex.proj" @change="exSet('proj',$event.target.value)" style="width:auto"><option value="">全部區段標／單一標</option><option v-for="o in projOpts" :key="o.v" :value="o.v">{{ o.l }}</option></select>
     <select :value="ex.tender" @change="exSet('tender',$event.target.value)" style="width:auto;max-width:260px"><option value="">全部標號</option><option v-for="t in tendersOfProj(ex.proj)" :key="t.id" :value="t.id">{{ Q.tLabel(t) }}</option></select>
@@ -171,7 +170,7 @@
   </tbody></table></div>
 </template>
 <template v-if="page==='defects'">
-  <div class="page-head"><div><h1>缺失追蹤</h1><div class="muted">自主檢查或抽查判定「╳ 缺失」時自動建立，改善期限 {{ d.params.defectDueDays }} 天</div></div>
+  <div class="page-head"><div><h1>缺失追蹤</h1></div>
     <select v-model="tenderFilter" style="width:auto"><option value="all">全部標別</option><option v-for="t in d.tenders" :value="t.id">{{ Q.tLabel(t) }}</option></select></div>
   <div class="tabs"><a :class="{on:defTab==='open'}" @click="defTab='open'">未結案</a><a :class="{on:defTab==='closed'}" @click="defTab='closed'">已結案</a><a :class="{on:defTab==='all'}" @click="defTab='all'">全部</a></div>
   <div class="card tbl-scroll"><table class="table"><thead><tr><th>編號</th><th>缺失</th><th>位置</th><th>來源</th><th>改善期限</th><th>狀態</th><th></th></tr></thead><tbody>
@@ -220,10 +219,9 @@
 
 <!-- ================= 標案與分項工程 ================= -->
 <template v-if="page==='projects'">
-  <div class="page-head"><div><h1>標案與分項工程</h1></div></div>
   <div class="cols2">
     <div class="card"><div class="row mb"><h3 class="grow">標案架構</h3><button class="btn sm" @click="newTender" :disabled="!canAddTender" :title="canAddTender ? '' : '需有區段標權限才能新增標案'">＋ 新增標案</button></div>
-      <div class="row small mb" style="gap:10px"><a @click="treeAll(true)">全部展開</a><a @click="treeAll(false)">全部收合</a><span class="muted">{{ canAddTender ? '拖曳子標可調整順序' : '標案架構唯讀（需區段標權限才能維護）' }}</span></div>
+      <div class="row small mb" style="gap:12px"><a @click="treeAll(true)">全部展開</a><a @click="treeAll(false)">全部收合</a><span class="muted" v-if="!canAddTender">唯讀</span></div>
       <div class="tree">
         <div class="muted small" v-if="!d.tenders.length" style="padding:10px 4px">{{ me.name }}目前沒有可見的標案。{{ canAddTender ? '請按「＋ 新增標案」從標案管理系統挑選。' : '' }}</div>
         <template v-for="g in treeGroups" :key="g.key || '_'">
@@ -234,53 +232,53 @@
           </template></template>
         </template></div></div>
     <div>
-      <div class="card mb" v-if="selTender.id">
+      <div class="card pj-main"><div class="pj-info" v-if="selTender.id">
         <div class="row"><h2 class="grow">{{ selTender.name }} <span class="chip" :class="selTender.step==='B'?'ok':''">{{ selTender.status }}</span></h2><button class="btn sm danger" @click="delTender(selTender)" :disabled="!canTender(selTender)" :title="canTender(selTender) ? '移除此標案（已有填寫紀錄者不可移除）' : '需有 ' + Q.projKey(selTender) + ' 區段標權限才能移除標案'">移除標案</button></div>
-        <div class="muted small mt" v-if="selTender.parentCode">隸屬 {{ selTender.parentCode }} {{ selTender.parentName }}</div>
+        <div class="muted small" v-if="selTender.parentCode">隸屬 {{ selTender.parentCode }} {{ selTender.parentName }}</div>
         <div class="kv"><div><div class="k">標案編號</div>{{ selTender.code }}<span class="muted small">（{{ Q.PROJ_TYPE_TEXT[selTender.type] || '—' }}）</span></div><div><div class="k">契約編號</div>{{ selTender.contId || '—' }}</div><div><div class="k">路線</div>{{ selTender.line || '—' }}</div><div><div class="k">承包商</div>{{ selTender.contractor || '—' }}</div><div><div class="k">監造工務所</div>{{ selTender.sectionName || '—' }}<span class="muted small" v-if="selTender.sectionId">（{{ selTender.sectionId }}）</span></div><div><div class="k">開工日／預定完工日</div>{{ selTender.start || '—' }} ～ {{ selTender.end || '—' }}</div><div><div class="k">契約金額</div>{{ selTender.amount ? 'NT$ ' + Number(selTender.amount).toLocaleString() : '—' }}</div><div><div class="k">主要施工地點</div>{{ selTender.site || '—' }}</div></div>
       </div>
-      <div class="card">
-        <h3>分項工程（主要施工項目）<span class="chip" v-if="!canSubwork(selTender)" title="需有此子標的子標權限才能維護分項工程">唯讀</span></h3><div class="muted small mb">共 {{ swAll.length }} 項・已設定檢查表 {{ swAll.filter(s=>swTplText(s,'self')!=='未設定').length }} 項・以 ▲▼ 調整工序順序</div>
+      <div class="pj-sub">
+        <h3>分項工程 <span class="muted small">共 {{ swAll.length }} 項</span> <span class="chip" v-if="!canSubwork(selTender)" title="需有此子標的子標權限才能維護分項工程">唯讀</span></h3>
         <div class="alert info mb row" v-if="swPick"><span class="grow">已篩選分項工程：<b>{{ (d.subworks.find(s=>s.id===swPick)||{}).name }}</b></span><a @click="swPick=null">✕ 顯示全部</a></div>
         <div class="row wrap mb"><input type="search" v-model="swSearch" placeholder="搜尋分項工程" style="max-width:240px"><select v-model="swStatus" style="width:auto"><option value="">全部狀態</option><option>施工中</option><option>未開始</option><option>已完成</option></select><span class="grow"></span><button class="btn" @click="openSwImp" :disabled="!canSubwork(selTender)">匯入分項工程</button><button class="btn primary" :disabled="!canSubwork(selTender)" @click="swForm={id:'',name:'',no:'',qty:1,unit:'式',status:'施工中'}">＋ 新增分項工程</button></div>
         <div class="tbl-scroll"><table class="table"><thead><tr><th></th><th>項次</th><th>分項工程</th><th class="right">數量</th><th>自主檢查表</th><th>抽查紀錄表</th><th>停留點</th><th></th></tr></thead><tbody>
           <tr v-for="s in swPaged" :key="s.id" :class="{picked: swPick===s.id}"><td class="nowrap"><template v-if="canSubwork(selTender)"><a @click="moveSw(s,-1)">▲</a> <a @click="moveSw(s,1)">▼</a></template></td><td>{{ s.no }}</td><td><b>{{ s.name }}</b></td><td class="right nowrap">{{ s.qty.toLocaleString() }} {{ s.unit }}</td>
             <td><span class="chip" :class="swTplText(s,'self')==='未設定'?'':'blue'">{{ swTplText(s,'self') }}</span></td><td><span class="chip" :class="swTplText(s,'spot')==='未設定'?'':'blue'">{{ swTplText(s,'spot') }}</span></td><td><span class="star" v-if="swHold(s)">★ {{ swHold(s) }}</span></td>
-            <td class="nowrap"><button class="btn sm" @click="tplSw=s.id; go('templates')">範本</button> <button class="btn sm" :disabled="!canSubwork(selTender)" @click="swForm=Q.clone(s)">編輯</button> <button class="btn sm danger" :disabled="!canSubwork(selTender)" @click="delSw(s)">刪</button></td></tr>
+            <td class="nowrap"><button class="btn sm" @click="tplSw=s.id; go('templates')">範本</button> <button class="btn sm" :disabled="!canSubwork(selTender)" @click="swForm=Q.clone(s)">編輯</button> <button class="btn sm danger" :disabled="!canSubwork(selTender)" @click="delSw(s)">刪除</button></td></tr>
         </tbody></table></div>
         <div class="row mt"><span class="muted small grow">第 {{ (swPage-1)*15+1 }}–{{ Math.min(swPage*15, swAll.length) }} 項，共 {{ swAll.length }} 項</span><button class="btn sm" :disabled="swPage<=1" @click="swPage--">‹</button><span>{{ swPage }} / {{ swPages }}</span><button class="btn sm" :disabled="swPage>=swPages" @click="swPage++">›</button></div>
-      </div>
+      </div></div>
     </div>
   </div>
 </template>
 
 <!-- ================= 表單範本 ================= -->
 <template v-if="page==='templates'">
-  <div class="page-head"><div><h1>表單範本</h1><div class="muted">自主檢查表（廠商）與抽查紀錄表（監造）。廠商維護後送審，工務所核定定版後不可修改；計畫書改版時由工務所解除鎖定（新版本），現場新表單一律使用最新的已定版版本。</div></div></div>
-  <div class="cols2">
-    <div class="card">
-      <button class="btn block mb" @click="openBulk" :disabled="!canNewTpl">⬆ 匯入此分項全部表單</button>
-      <button class="btn block mb" v-if="canNewTpl" @click="openSubmitAll" :disabled="!draftsOfSw.length">送審本分項全部編輯中表單（{{ draftsOfSw.length }}）</button>
-      <label class="f">分項工程</label><select v-model="tplSw"><optgroup v-for="g in swGroups" :key="g.tender.id" :label="g.tender.code + ' ' + g.tender.name"><option v-for="s in g.subs" :key="s.id" :value="s.id">{{ g.tender.code }}｜{{ s.no }}、{{ s.name }}</option></optgroup></select>
-      <template v-if="tplUnits.length"><label class="f mt">單元</label><select v-model="tplUnit"><option v-for="u in tplUnits" :key="u" :value="u">{{ u }}（{{ unitTplN(tplSw, u) }} 張）</option></select></template>
-      <div class="row mt"><button class="btn sm" @click="openUnitForm">＋ 單元</button><button class="btn primary sm" :disabled="!canNewTpl" @click="newTpl('self')">＋ 自主檢查表</button><button class="btn sm" :disabled="!canNewTpl" @click="newTpl('spot')">＋ 抽查紀錄表</button></div>
-      <h4 class="tpl-group">自主檢查表（廠商）<span class="chip">{{ tplList('self').length }}</span></h4>
-      <div class="tpl-item" v-for="t in tplList('self')" :key="t.id" :class="{on: selTplId===t.id, dragging: dragId===t.id, over: dragOver===t.id && dragId!==t.id}" draggable="true" @dragstart="onDragStart($event,t)" @dragend="onDragEnd" @dragover.prevent="dragOver=t.id" @dragleave="dragOver===t.id && (dragOver=null)" @drop.prevent="onDrop('self',t)" @click="pickTpl(t)" title="拖曳可調整順序"><span class="grip">⋮⋮</span><div class="tpl-body"><b>表{{ t.code }} {{ t.name }}</b><div class="muted small"><template v-if="t.fillMode==='pdf'"><span class="chip warn">空白範本 PDF</span>・v{{ t.version }}</template><template v-else><span class="chip blue">線上表單</span> {{ t.items.length }} 項・<span class="star">★{{ t.items.filter(i=>i.hold).length }}</span>・v{{ t.version }}</template> <span class="chip" :class="rvCls(t)">{{ rvText(t) }}</span></div></div></div>
-      <h4 class="tpl-group">抽查紀錄表（監造）<span class="chip">{{ tplList('spot').length }}</span></h4>
-      <div class="tpl-item" v-for="t in tplList('spot')" :key="t.id" :class="{on: selTplId===t.id, dragging: dragId===t.id, over: dragOver===t.id && dragId!==t.id}" draggable="true" @dragstart="onDragStart($event,t)" @dragend="onDragEnd" @dragover.prevent="dragOver=t.id" @dragleave="dragOver===t.id && (dragOver=null)" @drop.prevent="onDrop('spot',t)" @click="pickTpl(t)" title="拖曳可調整順序"><span class="grip">⋮⋮</span><div class="tpl-body"><b>{{ t.name }}</b><div class="muted small"><template v-if="t.fillMode==='pdf'"><span class="chip warn">空白範本 PDF</span>・v{{ t.version }}</template><template v-else><span class="chip blue">線上表單</span> {{ t.items.length }} 項・<span class="star">★{{ t.items.filter(i=>i.hold).length }}</span>・v{{ t.version }}</template> <span class="chip" :class="rvCls(t)">{{ rvText(t) }}</span></div></div></div>
+  <div class="page-head"><div><h1>表單範本</h1></div></div>
+  <div class="tpl-bar">
+    <div class="tb-sel"><label class="f">分項工程</label><select v-model="tplSw"><optgroup v-for="g in swGroups" :key="g.tender.id" :label="g.tender.code + ' ' + g.tender.name"><option v-for="s in g.subs" :key="s.id" :value="s.id">{{ g.tender.code }}｜{{ s.no }}、{{ s.name }}</option></optgroup></select></div>
+    <div class="tb-sel" v-if="tplUnits.length"><label class="f">單元</label><select v-model="tplUnit"><option v-for="u in tplUnits" :key="u" :value="u">{{ u }}（{{ unitTplN(tplSw, u) }} 張）</option></select></div>
+    <span class="grow"></span>
+    <button class="btn" @click="openUnitForm">＋ 單元</button><button class="btn" @click="openBulk" :disabled="!canNewTpl">匯入全部表單</button><button class="btn primary" v-if="canNewTpl" @click="openSubmitAll" :disabled="!draftsOfSw.length">送審全部編輯中（{{ draftsOfSw.length }}）</button>
+  </div>
+  <div class="tpl-layout">
+    <div class="tpl-list">
+      <h4 class="tpl-group">自主檢查表（廠商）<span class="chip">{{ tplList('self').length }}</span><span class="grow"></span><button class="btn sm" :disabled="!canNewTpl" @click="newTpl('self')">＋ 新增</button></h4>
+      <div class="tpl-item" v-for="t in tplList('self')" :key="t.id" :class="{on: selTplId===t.id, dragging: dragId===t.id, over: dragOver===t.id && dragId!==t.id}" draggable="true" @dragstart="onDragStart($event,t)" @dragend="onDragEnd" @dragover.prevent="dragOver=t.id" @dragleave="dragOver===t.id && (dragOver=null)" @drop.prevent="onDrop('self',t)" @click="pickTpl(t)" title="拖曳可調整順序"><span class="grip">⋮⋮</span><div class="tpl-body"><b>表{{ t.code }} {{ t.name }}</b><div class="muted small"><template v-if="t.fillMode==='pdf'"><span class="chip warn">空白範本 PDF</span>・v{{ t.version }}</template><template v-else>{{ t.items.length }} 項・<span class="star">★{{ t.items.filter(i=>i.hold).length }}</span>・v{{ t.version }}</template> <span class="chip" :class="rvCls(t)">{{ rvText(t) }}</span></div></div></div>
+      <h4 class="tpl-group">抽查紀錄表（監造）<span class="chip">{{ tplList('spot').length }}</span><span class="grow"></span><button class="btn sm" :disabled="!canNewTpl" @click="newTpl('spot')">＋ 新增</button></h4>
+      <div class="tpl-item" v-for="t in tplList('spot')" :key="t.id" :class="{on: selTplId===t.id, dragging: dragId===t.id, over: dragOver===t.id && dragId!==t.id}" draggable="true" @dragstart="onDragStart($event,t)" @dragend="onDragEnd" @dragover.prevent="dragOver=t.id" @dragleave="dragOver===t.id && (dragOver=null)" @drop.prevent="onDrop('spot',t)" @click="pickTpl(t)" title="拖曳可調整順序"><span class="grip">⋮⋮</span><div class="tpl-body"><b>{{ t.name }}</b><div class="muted small"><template v-if="t.fillMode==='pdf'"><span class="chip warn">空白範本 PDF</span>・v{{ t.version }}</template><template v-else>{{ t.items.length }} 項・<span class="star">★{{ t.items.filter(i=>i.hold).length }}</span>・v{{ t.version }}</template> <span class="chip" :class="rvCls(t)">{{ rvText(t) }}</span></div></div></div>
       <div class="muted small mt" v-if="!tplList('self').length && !tplList('spot').length">此分項尚未設定範本</div>
     </div>
-    <div class="card" v-if="edit">
+    <div class="card tpl-edit" v-if="edit">
       <div class="row wrap"><h2 class="grow">{{ edit.kind==='self'?'表'+edit.code+' ':'' }}{{ edit.name }} <span class="chip" v-if="edit.unitNo">單元 {{ edit.unitNo }}</span> <span class="chip" :class="edit.kind==='self'?'blue':'warn'">{{ edit.kind==='self'?'自主檢查表':'抽查紀錄表' }}</span> <span class="chip" :class="rvCls(edit)">v{{ edit.version }} {{ rvText(edit) }}</span></h2></div>
       <div class="alert mt" :class="tplNote.cls">{{ tplNote.text }}</div>
-      <div class="row wrap mt" v-if="canEditTpl || canReviewTpl"><template v-if="rvOf(edit)==='draft' && canEditTpl"><button class="btn primary" @click="openReview('送審')">送審</button><span class="muted small">會先儲存目前內容再送工務所審核</span></template><template v-if="rvOf(edit)==='submitted' && canReviewTpl"><button class="btn green" @click="openReview('核定')">核定定版</button><button class="btn danger" @click="openReview('退回')">退回</button></template><template v-if="rvOf(edit)==='locked' && edit.status==='published' && canReviewTpl"><button class="btn amber" @click="openReview('解除鎖定')" title="計畫書改版時使用：舊版維持已定版，另建新版本讓廠商修改">解除鎖定</button><span class="muted small">計畫書改版時，由工務所發起；廠商修改後再送審定版</span></template></div>
-      <div class="muted small mt">來源：{{ edit.source || '—' }}</div>
+      <div class="row wrap mt" v-if="canEditTpl || canReviewTpl"><template v-if="rvOf(edit)==='draft' && canEditTpl"><button class="btn primary" @click="openReview('送審')">送審</button></template><template v-if="rvOf(edit)==='submitted' && canReviewTpl"><button class="btn green" @click="openReview('核定')">核定定版</button><button class="btn danger" @click="openReview('退回')">退回</button></template><template v-if="rvOf(edit)==='locked' && edit.status==='published' && canReviewTpl"><button class="btn amber" @click="openReview('解除鎖定')" title="計畫書改版時使用：舊版維持已定版，另建新版本讓廠商修改">解除鎖定</button></template></div>
+      <div class="muted small mt" v-if="edit.source">來源：{{ edit.source }}</div>
       <fieldset class="plain-fs" :disabled="!tplEditable">
-      <div class="filecard mt"><div class="fic" style="background:#64748b">原始</div><div class="grow"><b>原始表單</b>
-          <div class="muted small" v-if="edit.original">{{ edit.original.name }}・{{ Q.fmtSize(edit.original.size) }}・上傳於 {{ Q.fmtFull(edit.original.at) }}</div><div class="muted small" v-else>尚未上傳（透過「匯入此分項全部表單」下方上傳 PDF 時會自動設定）</div></div>
+      <div class="filecard compact mt"><div class="fic" style="background:#606266">原始</div><div class="grow"><b>原始表單</b>
+          <div class="muted small" v-if="edit.original">{{ edit.original.name }}・{{ Q.fmtSize(edit.original.size) }}・上傳於 {{ Q.fmtFull(edit.original.at) }}</div><div class="muted small" v-else>尚未上傳</div></div>
         <a class="btn sm" v-if="edit.original" @click="Q.downloadAny(edit.original)">下載</a><label class="btn sm">{{ edit.original ? '重新上傳' : '上傳原始表單' }}<input type="file" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" @change="onEditOriginal"></label><button class="btn sm danger" v-if="edit.original" @click="delOriginal">移除</button></div>
-      <div class="row wrap mt"><label class="f" style="margin:0">填寫方式（二選一）</label><div class="seg"><button :class="{on: edit.fillMode!=='pdf'}" @click="edit.fillMode='online'">線上表單</button><button :class="{on: edit.fillMode==='pdf'}" @click="edit.fillMode='pdf'">空白範本（PDF）</button></div>
-        <span class="muted small" v-if="edit.fillMode==='pdf'">現場下載空白 PDF → 離線填寫簽名 → 上傳簽名後的 PDF 即完成（無逐項判定、停留點）</span><span class="muted small" v-else>現場直接線上逐項填寫、拍照、手寫簽認</span></div>
+      <div class="row wrap mt"><label class="f" style="margin:0">填寫方式</label><div class="seg"><button :class="{on: edit.fillMode!=='pdf'}" @click="edit.fillMode='online'">線上表單</button><button :class="{on: edit.fillMode==='pdf'}" @click="edit.fillMode='pdf'">空白範本（PDF）</button></div></div>
       </fieldset>
       <div class="row wrap mt"><template v-if="edit.fillMode!=='pdf'"><button class="btn" @click="exportXlsx">匯出 Excel</button><button class="btn" :disabled="!tplEditable" @click="openItemImp">匯入檢查項目</button><button class="btn" @click="previewOn=true">預覽表單</button><button class="btn" v-if="edit.kind==='spot'" :disabled="!tplEditable" @click="syncFromSelf">從自主檢查表同步項目</button></template><span class="grow"></span><button class="btn danger" :disabled="!tplEditable || edit.version>1" :title="edit.version>1 ? '已改版的範本不可刪除（只有 v1 草稿可刪除）' : '只有編輯中的 v1 草稿可刪除'" @click="delTpl">刪除此表單</button><button class="btn primary" :disabled="!tplEditable" @click="saveEdit">儲存</button></div>
       <div class="tabs mt"><template v-if="edit.fillMode!=='pdf'"><a :class="{on:tplTab==='items'}" @click="tplTab='items'">檢查項目</a><a :class="{on:tplTab==='head'}" @click="tplTab='head'">表頭與簽認欄</a><a :class="{on:tplTab==='defect'}" @click="tplTab='defect'">缺失複查設定</a></template><a v-else :class="{on:tplTab==='file'}" @click="tplTab='file'">範本檔案（PDF）</a><a :class="{on:tplTab==='ver'}" @click="tplTab='ver'">版本紀錄</a></div>
@@ -292,11 +290,11 @@
           <a class="btn sm" @click="downloadFile(edit.pdf)">下載</a><label class="btn sm">重新上傳<input type="file" accept="application/pdf,.pdf" hidden @change="onEditPdf"></label></div>
         <label class="dropzone" v-else><input type="file" accept="application/pdf,.pdf" hidden @change="onEditPdf"><div class="ic">PDF</div><div>點擊選取空白範本 PDF（上限 10 MB）</div></label>
         <iframe class="pdf-frame mt" v-if="pdfUrl" :src="pdfUrl" title="PDF 預覽"></iframe>
-        <div class="alert info mt">現場作業選到此範本時，會顯示「下載空白範本」與「上傳簽名後 PDF」。PDF 表單視為一般表格紀錄，不設停留點、不做合格／不合格判定；停留點會驗只能使用線上表單的抽查紀錄表。</div>
+        
       </template>
       <template v-if="tplTab==='items' && edit.fillMode!=='pdf'">
-        <div class="row wrap mb" v-if="edit.kind==='spot'"><label class="f" style="margin:0">配對自主檢查表</label><select v-model="pairCode" style="max-width:340px"><option value="">（不配對）</option><option v-for="o in pairOpts" :key="o.code" :value="o.code">表{{ o.code }} {{ o.name }}</option></select><span class="muted small">選定後會自動同步項目；每個抽查項目下方可手動改對應的自主檢查表項目，現場抽查時依此帶出廠商自檢的判定與實際檢查情形。{{ pairOpts.length ? '' : '（此單元尚無自主檢查表）' }}</span></div>
-        <div class="row wrap mb"><label class="f" style="margin:0">表單名稱</label><input type="text" v-model="edit.name" style="max-width:300px"><label class="f" style="margin:0">表號</label><input type="text" v-model="edit.code" style="max-width:90px"><button class="btn sm" @click="openStageForm" title="可改成挖掘前／挖掘中／挖掘後等">階段：{{ Q.stagesOf(edit).map(x=>x.name).join('／') }}　✎</button><span class="muted small">判定符號：○ 合格　╳ 有缺失需改正　╱ 無此檢查項目　<span class="star">★</span> 檢驗停留點（共 {{ holdN }} 項）</span></div>
+        <div class="row wrap mb" v-if="edit.kind==='spot'"><label class="f" style="margin:0">配對自主檢查表</label><select v-model="pairCode" style="max-width:340px"><option value="">（不配對）</option><option v-for="o in pairOpts" :key="o.code" :value="o.code">表{{ o.code }} {{ o.name }}</option></select><span class="muted small" v-if="!pairOpts.length">此單元尚無自主檢查表</span></div>
+        <div class="row wrap mb"><label class="f" style="margin:0">表單名稱</label><input type="text" v-model="edit.name" style="max-width:300px"><label class="f" style="margin:0">表號</label><input type="text" v-model="edit.code" style="max-width:90px"><button class="btn sm" @click="openStageForm" title="可改成挖掘前／挖掘中／挖掘後等">階段：{{ Q.stagesOf(edit).map(x=>x.name).join('／') }}　✎</button><span class="muted small">○ 合格　╳ 缺失　╱ 無此項　<span class="star">★</span> 停留點 {{ holdN }} 項</span></div>
         <div class="tbl-scroll"><table class="table">
           <thead><tr><th></th><th>序</th><th>{{ edit.kind==='spot' ? '抽查項目' : '檢查項目' }}</th><th>{{ edit.kind==='spot' ? '設計圖說、規範之抽查標準（定性定量）' : '設計圖說、規範之檢查標準(定量定性)' }}</th><th>判定類型</th><th>{{ edit.kind==='spot' ? '實際抽查情形（載明抽查數值及單位）' : '實際檢查情形(敘述檢查值)' }}</th><th>★停留點</th><th>必拍照</th><th></th></tr></thead>
           <tbody v-for="st in editStages" :key="st.key">
@@ -317,7 +315,7 @@
         <h4 class="mt mb">簽認欄</h4>
         <table class="table"><tbody><tr v-for="r in (edit.kind==='self'?['現場工程師（檢查人員）','工地授權代表或其授權主管']:['監造工務所（抽查人員）','施工廠商隨同人員'])"><td>{{ r }}</td><td class="right"><span class="chip">手寫簽名</span></td></tr></tbody></table>
         <template v-if="edit.kind==='spot'"><h4 class="mt mb">計價欄位（本表專用）</h4>
-          <div class="muted small mb">自行定義現場要填的計價欄位名稱與單位；不定義則現場不出現計價資料，PDF 也不顯示。</div>
+          
           <table class="table" v-if="(edit.calcFields||[]).length"><thead><tr><th>欄位名稱</th><th style="width:160px">單位</th><th style="width:70px"></th></tr></thead><tbody>
             <tr v-for="(c,i) in edit.calcFields" :key="c.key"><td><input type="text" v-model="c.label" placeholder="例：單元長度"></td><td><input type="text" v-model="c.unit" placeholder="例：m"></td><td><button class="btn sm danger" @click="edit.calcFields.splice(i,1)">刪</button></td></tr></tbody></table>
           <div class="empty" v-else>未定義計價欄位</div>
@@ -325,7 +323,7 @@
         <h4 class="mt mb">表尾備註（列印時顯示）</h4>
         <ol class="small muted" style="margin:0;padding-left:20px"><li>★ 為檢驗停留點。</li><li>檢查結果合格者註明「○」，不合格者註明「╳」，如無需檢查之項目則打「╱」。</li><li>嚴重缺失、缺失複查未能及時完成改善者，應填具「缺點改進工作指示通知／回報單」進行追蹤改善。</li></ol>
       </template>
-      <template v-if="tplTab==='defect' && edit.fillMode!=='pdf'"><div class="alert info">任一項判定「╳ 缺失」時，系統於該項簽名後立即開立缺失追蹤單，改善期限 {{ d.params.defectDueDays }} 天（可於「參數設定」調整）。<template v-if="edit.kind==='self'"><br>自主檢查表的缺失全部由廠商處理：缺失改善（多筆照片＋說明，簽名）→ 缺失複查（簽名，不合格退回改善）→ 結案，不經工務所複查。</template><template v-else><br>抽查紀錄表的缺失由廠商回報改善後，須經工務所複查合格才結案。</template></div>
+      <template v-if="tplTab==='defect' && edit.fillMode!=='pdf'"><div class="muted">判定「╳ 缺失」於該項簽名後開立缺失追蹤單，改善期限 {{ d.params.defectDueDays }} 天。{{ edit.kind==='self' ? '自主檢查表缺失由廠商改善並複查，不經工務所。' : '抽查紀錄表缺失須經工務所複查合格才結案。' }}</div>
         <table class="table mt" v-if="edit.kind==='self'"><tbody><tr><td>缺失改善（照片＋說明，簽名）</td><td class="right"><span class="chip">廠商</span></td></tr><tr><td>缺失複查（合格結案／不合格退回，簽名）</td><td class="right"><span class="chip">廠商</span></td></tr></tbody></table></template>
       </fieldset>
       <template v-if="tplTab==='ver'"><table class="table"><thead><tr><th>版本</th><th>狀態</th><th>審查狀態</th><th>項目數</th><th>使用紀錄</th></tr></thead><tbody><tr v-for="t in tplHistory" :key="t.id"><td>v{{ t.version }}</td><td><span class="chip" :class="t.status==='published'?'ok':''">{{ t.status==='published'?'最新版':'已被取代' }}</span></td><td><span class="chip" :class="rvCls(t)">{{ rvText(t) }}</span></td><td>{{ t.items.length }}</td><td>{{ usedCount(t) }} 張</td></tr></tbody></table>
@@ -338,7 +336,7 @@
 
 <!-- ================= 參考文件 / 帳號 / 參數 ================= -->
 <template v-if="page==='docs'">
-  <div class="page-head"><div><h1>參考文件</h1><div class="muted">參考文件以區段標或單一標為鍵值；表單範本的項目只能引用同一區段標／單一標的文件，現場作業可由此開啟參考。可「從 TM 系統帶入」文件（雛型模擬）。{{ canDoc ? '' : '（廠商身分唯讀）' }}</div></div><div class="row"><button class="btn" @click="openTm" :disabled="!canDoc || !projOpts.length" title="從 TM 系統查詢並帶入參考文件（雛型模擬）">從 TM 系統帶入</button><button class="btn primary" @click="newDoc" :disabled="!canDoc || !projOpts.length">＋ 新增文件</button></div></div>
+  <div class="page-head"><div><h1>參考文件</h1></div><div class="row"><button class="btn" @click="openTm" :disabled="!canDoc || !projOpts.length" title="從 TM 系統查詢並帶入參考文件（雛型模擬）">從 TM 系統帶入</button><button class="btn primary" @click="newDoc" :disabled="!canDoc || !projOpts.length">＋ 新增文件</button></div></div>
   <div class="card mb"><div class="row wrap" style="gap:8px"><select v-model="docProj" style="width:auto"><option value="">全部區段標／單一標</option><option v-for="o in projOpts" :key="o.v" :value="o.v">{{ o.l }}</option></select><span class="muted small" v-if="docProj">{{ (projOpts.find(o=>o.v===docProj)||{}).name }}</span><span class="grow"></span><span class="muted small">共 {{ docList.length }} 筆</span></div></div>
   <div class="card tbl-scroll"><table class="table"><thead><tr><th>區段標／單一標</th><th>文件編號</th><th>名稱</th><th>備註</th><th>來源</th><th>檔案</th><th></th></tr></thead><tbody><tr v-if="!docList.length"><td colspan="7" class="muted">沒有參考文件</td></tr><tr v-for="x in docList" :key="x.id"><td class="nowrap">{{ projText(x.projKey) }}</td><td>{{ x.code }}</td><td>{{ x.name }}</td><td>{{ x.note }}</td>
     <td class="nowrap"><span class="chip blue" v-if="x.source==='TM'" :title="'標號 ' + x.tmNo + '，帶入時間 ' + Q.fmtFull(x.tmAt)">TM 介接</span><span class="chip" v-else>手動新增</span></td>
@@ -346,7 +344,7 @@
     <td class="nowrap"><span class="chip" v-if="x.disabled">已停用</span> <button class="btn sm" :disabled="!canDoc" @click="editDoc(x)">編輯</button> <button class="btn sm" :disabled="!canDoc" :class="x.disabled?'':'danger'" @click="delRow('docs',x.id)">{{ x.disabled ? '啟用' : '停用' }}</button></td></tr></tbody></table></div>
 </template>
 <template v-if="page==='users'">
-  <div class="page-head"><div><h1>人員作業權限維護</h1><div class="muted">列出有授權項目的人員。人員基本資料（姓名、服務單位、職稱）依員工編號呼叫捷運局人事 pub API 取得，系統不另行維護；授權項目只有「系統管理員」。</div></div></div>
+  <div class="page-head"><div><h1>人員作業權限維護</h1></div></div>
   <div class="card mb"><div class="qbar">
     <label>員工編號</label><input type="text" v-model="uq.empNo" @keyup.enter="userSearch">
     <label>員工姓名</label><input type="text" v-model="uq.name" @keyup.enter="userSearch">
@@ -362,7 +360,7 @@
   </div>
 </template>
 <template v-if="page==='audit'">
-  <div class="page-head"><div><h1>軌跡紀錄查詢</h1><div class="muted">查詢使用者在系統的操作軌跡（查詢、新增、修改、刪除、匯出、登入、登出），可檢視每筆的請求與回應內容。雛型的示範資料加上本機實際操作的紀錄。</div></div></div>
+  <div class="page-head"><div><h1>軌跡紀錄查詢</h1></div></div>
   <div class="card mb"><div class="qbar">
     <label><span class="req">*</span>操作期間</label><input type="date" v-model="aq.from"><span>~</span><input type="date" v-model="aq.to">
     <label>使用者帳號</label><input type="text" v-model="aq.acct" @keyup.enter="auditSearch" placeholder="帳號或姓名">
@@ -378,7 +376,7 @@
   </div>
 </template>
 <template v-if="page==='usage'">
-  <div class="page-head"><div><h1>使用記錄查詢</h1><div class="muted">依帳號彙總日期區間內的登入次數與最後登入／登出時間。雛型的示範資料加上本機開啟後台、現場作業的登入紀錄。</div></div></div>
+  <div class="page-head"><div><h1>使用記錄查詢</h1></div></div>
   <div class="card mb"><div class="qbar">
     <label><span class="req">*</span>日期區間</label><input type="date" v-model="uuq.from"><span>~</span><input type="date" v-model="uuq.to">
     <label>使用者類別</label><select v-model="uuq.cat" style="width:auto;min-width:110px"><option value="">全部</option><option>捷運局</option><option>廠商</option></select>
@@ -592,17 +590,17 @@
 </div>
 <script src="lib/vue.global.prod.js"></script>
 <script src="lib/xlsx.full.min.js"></script>
-<script src="templates/export-template.js?v=20261214a"></script>
-<script src="js/drawer.js?v=20261214a"></script>
-<script src="js/sample-pdfs.js?v=20261214a"></script>
+<script src="templates/export-template.js?v=20261214b"></script>
+<script src="js/drawer.js?v=20261214b"></script>
+<script src="js/sample-pdfs.js?v=20261214b"></script>
 <script src="lib/html2canvas.min.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jszip.min.js"></script>
-<script src="js/pdfimport.js?v=20261214a"></script>
-<script src="js/formpdf.js?v=20261214a"></script>
-<script src="js/projbase.js?v=20261214a"></script>
-<script src="js/emplbase.js?v=20261214a"></script>
-<script src="js/db.js?v=20261214a"></script>
+<script src="js/pdfimport.js?v=20261214b"></script>
+<script src="js/formpdf.js?v=20261214b"></script>
+<script src="js/projbase.js?v=20261214b"></script>
+<script src="js/emplbase.js?v=20261214b"></script>
+<script src="js/db.js?v=20261214b"></script>
 <script src="js/admin.js?v=20261210a"></script>
 </body>
 </html>

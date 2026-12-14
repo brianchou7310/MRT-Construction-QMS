@@ -131,3 +131,17 @@ fieldset.plain-fs:disabled input, fieldset.plain-fs:disabled select, fieldset.pl
 /* v6：窄螢幕不橫向溢出 */
 .cols > *, .cols2 > *, .cols3 > * { min-width: 0; }
 @media (max-width: 800px) { .app-header .id-sel { max-width: 150px; } .content { overflow-x: hidden; } }
+
+/* v6 第二輪：標案與分項工程、表單範本重排 */
+.pj-main { padding: 0; }
+.pj-info { padding: 16px 20px; border-bottom: 1px solid var(--cell-in); background: #f5f7fa; }
+.pj-info h2 { font-size: 1.25rem; } .pj-info .kv { grid-template-columns: repeat(4, 1fr); margin-top: 12px; } .pj-info .kv > div { min-width: 0; overflow-wrap: anywhere; }
+.pj-sub { padding: 16px 20px; } .pj-sub h3 { display: flex; align-items: baseline; gap: 8px; }
+.tpl-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--cell-in); }
+.tpl-bar .tb-sel { min-width: 220px; max-width: 420px; flex: 0 1 360px; } .tpl-bar .tb-sel:nth-child(2) { flex-basis: 200px; }
+.tpl-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.tpl-list { border: 1px solid var(--cell-in); border-radius: 4px; background: #fff; padding: 4px 12px 12px; position: sticky; top: 98px; max-height: calc(100vh - 114px); overflow-y: auto; }
+.tpl-list .tpl-group { margin-top: 12px; } .tpl-list .tpl-item { margin-left: 0; }
+.tpl-edit { padding: 16px 20px; }
+.filecard.compact { padding: 8px 12px; gap: 8px; background: #f5f7fa; } .filecard.compact .fic { width: 32px; height: 36px; font-size: .6875rem; }
+@media (max-width: 1100px) { .tpl-layout { grid-template-columns: 1fr; } .tpl-list { position: static; max-height: none; } .pj-info .kv { grid-template-columns: repeat(2, 1fr); } }
