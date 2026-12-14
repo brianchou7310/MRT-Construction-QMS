@@ -177,3 +177,38 @@ body.has-bar .shell, body.has-bar .form { min-height: calc(100vh - var(--barh, 3
   .plain.me > .card:nth-of-type(n+2) { grid-column: 2; margin: 0 20px 0 0; }
   .plain.me > .card:nth-of-type(1) { grid-column: 1; grid-row: 2 / span 2; }
 }
+
+/* ===== v7：現場端放大字級（基準 18px，同設計標準）、拉開間距與觸控區 ===== */
+html { font-size: 1.125rem; }
+body { line-height: 1.65; }
+.small, .timeline li, .card h5, label.f, .alert { font-size: .9375rem; }
+.chip { font-size: .875rem; padding: 2px 10px; }
+.btn { min-height: 44px; } .btn.sm { min-height: 36px; padding: 4px 14px; font-size: .9375rem; }
+.modal input:not([type=checkbox]):not([type=radio]), .modal select, .filters select { min-height: 46px; }
+.hdr { padding: 18px 16px 14px; gap: 12px; }
+.filters { gap: 12px; padding: 16px 14px 0; }
+.pills { gap: 12px; padding-top: 16px; } .pills button { padding: 10px 20px; }
+.grid-cards .tcard, .list-col .tcard { padding: 18px 16px; gap: 12px; }
+.tcard .t { font-size: 1.0625rem; }
+.card { padding: 18px; } .card h4 { font-size: 1.0625rem; margin-bottom: 14px; }
+.kvr { padding: 12px 0; gap: 12px; }
+.fhdr { gap: 14px; }
+.fhdr .fs { font-size: .875rem; }
+.stab button { padding: 14px 2px; } .stab button small { font-size: .875rem; }
+.irow { padding-top: 16px; padding-bottom: 16px; }
+.judge { gap: 14px; margin-top: 18px; }
+.rail button { font-size: .8125rem; gap: 4px; padding-top: 10px; padding-bottom: 8px; }
+@media (min-width: 900px) {
+  .rail { width: 112px; } .rail button { font-size: .875rem; padding: 16px 4px; }
+  .hdr { padding: 20px 24px; }
+  .filters { padding: 20px 24px 0; }
+  .grid-cards { margin: 20px 24px; }
+  .grid-cards .tcard { padding: 22px 24px; gap: 28px; }
+  .dpane > .card, .dpane > .sum > .card { padding: 22px 28px; }
+  .ipane { padding: 12px; } .irow { padding: 18px 12px; margin-bottom: 4px; }
+  .fgrid { grid-template-columns: 380px 1fr; }
+  .fbar { padding: 16px 24px; gap: 14px; }
+  .plain.me { gap: 20px 24px; }
+}
+.plain.me .pills { flex-wrap: wrap; overflow: visible; padding-left: 0; padding-right: 0; }
+@media (max-width: 899px) { .fhdr .prog { order: 1; flex: 1 1 calc(100% - 110px); min-width: 0; } .fhdr .prog ~ .btn { order: 2; } }
