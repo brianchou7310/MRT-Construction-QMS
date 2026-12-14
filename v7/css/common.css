@@ -1,0 +1,82 @@
+:root {
+  /* 捷運局 UI/UX 設計標準 v6：主色 #009BC8（導覽列）、#007CA0（左選單）；其餘皆為中性灰＋主色明度變化，間距走 4/8px */
+  --hdr: #009bc8; --navy: #007ca0; --navy2: #006a8e; --primary: #008cb4; --primary-d: #007ca0; --primary-l: #e5f5fa;
+  --th: #80cde4; --th-text: #004e64; --link: #007ca0; --cell-line: #909399; --cell-in: #c0c4cc;
+  --ok: #3d7a1c; --ok-bg: #f0f9eb; --ng: #c45656; --ng-bg: #fef0f0; --warn: #b87a1e; --warn-bg: #fdf6ec;
+  --gray: #606266; --gray-bg: #ebedf0; --line: #c0c4cc; --bg: #f5f7fa; --card: #fff; --text: #303133; --star: #b87a1e;
+  --c-ok: #67c23a; --c-warn: #e6a23c; --c-ng: #f56c6c; --c-info: #909399;
+  --radius: 4px; --shadow: 0 3px 10px rgba(0, 0, 0, .25);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+}
+* { box-sizing: border-box; }
+html { font-size: 1rem; } html.fs-sm { font-size: 0.875rem; } html.fs-lg { font-size: 1.125rem; }
+html, body { margin: 0; height: 100%; }
+body { font-family: "Microsoft JhengHei", "微軟正黑體", "Noto Sans TC", "PingFang TC", system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 1rem; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+[v-cloak] { display: none; }
+h1, h2, h3, h4 { margin: 0; }
+a { color: var(--link); text-decoration: none; cursor: pointer; } a:hover { text-decoration: underline; }
+.muted { color: var(--gray); } .small { font-size: .8125rem; } .right { text-align: right; } .nowrap { white-space: nowrap; }
+.pre { white-space: pre-line; }
+.star { color: var(--star); font-weight: 700; }
+.mt { margin-top: 12px; } .mb { margin-bottom: 12px; }
+.row { display: flex; gap: 8px; align-items: center; } .row.wrap { flex-wrap: wrap; } .grow { flex: 1; } .gap16 { gap: 16px; }
+
+/* 按鈕：確定＝主色實底；取消／危險＝淡紅底紅框，hover 實心紅；檢視、編輯、匯出、刪除（.sm）＝主色淡底 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--primary); background: #fff; color: var(--primary-d); border-radius: 4px; padding: 6px 16px; cursor: pointer; font-weight: 400; white-space: nowrap; line-height: 1.5; transition: background .12s, color .12s; }
+.btn:hover { background: var(--primary-l); }
+.btn.primary, .btn.green, .btn.amber { background: var(--primary); border-color: var(--primary); color: #fff; } .btn.primary:hover, .btn.green:hover, .btn.amber:hover { background: var(--primary-d); border-color: var(--primary-d); }
+.btn.danger { color: var(--c-ng); border-color: var(--c-ng); background: #fef0f0; } .btn.danger:hover { background: var(--c-ng); color: #fff; }
+.btn.sm { padding: 2px 8px; font-size: .8125rem; background: #b3e1ee; border-color: #b3e1ee; color: var(--th-text); } .btn.sm:hover { background: #80cde4; border-color: #80cde4; }
+.btn.sm.danger { background: #fef0f0; border-color: var(--c-ng); color: var(--c-ng); } .btn.sm.danger:hover { background: var(--c-ng); color: #fff; }
+.btn:focus-visible { outline: 2px solid var(--hdr); outline-offset: 2px; }
+.btn[disabled], .btn.disabled { background: var(--gray-bg); border-color: var(--cell-in); color: #a8abb2; cursor: not-allowed; }
+input[type=text], input[type=number], input[type=date], input[type=datetime-local], input[type=search], input[type=email], select, textarea { width: 100%; border: 1px solid #a8abb2; border-radius: 4px; padding: 6px 12px; background: #fff; }
+input::placeholder, textarea::placeholder { color: #909399; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--hdr); box-shadow: 0 0 0 1px var(--hdr); }
+input:disabled, select:disabled, textarea:disabled { background: var(--gray-bg); color: #909399; cursor: not-allowed; }
+textarea { resize: vertical; }
+label.f { display: block; font-size: .8125rem; color: var(--gray); margin-bottom: 4px; }
+
+/* 標籤（狀態用，主色之外只用成功／警告／危險／資訊四色） */
+.chip { display: inline-block; padding: 0 8px; border-radius: 4px; font-size: .8125rem; background: var(--gray-bg); color: var(--gray); border: 1px solid #dcdfe6; white-space: nowrap; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); border-color: #c2e7b0; } .chip.ng { background: var(--ng-bg); color: var(--ng); border-color: #fbc4c4; }
+.chip.warn { background: var(--warn-bg); color: var(--warn); border-color: #f5dab1; } .chip.blue { background: var(--primary-l); color: var(--primary-d); border-color: #b3e1ee; }
+.badge { background: var(--c-ng); color: #fff; border-radius: 999px; font-size: .6875rem; min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.card { background: var(--card); border: 1px solid var(--cell-in); border-radius: var(--radius); padding: 16px; }
+.alert { padding: 8px 12px; border-radius: 4px; font-size: .875rem; border: 1px solid transparent; }
+.alert.warn { background: var(--warn-bg); color: #8a5a10; border-color: #f5dab1; } .alert.ok { background: var(--ok-bg); color: var(--ok); border-color: #c2e7b0; }
+.alert.info { background: var(--primary-l); color: #00566f; border-color: #b3e1ee; } .alert.ng { background: var(--ng-bg); color: var(--ng); border-color: #fbc4c4; } .alert.gray { background: #f5f7fa; color: var(--gray); border-color: #dcdfe6; }
+
+/* 通知歷程 */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { position: relative; padding: 0 0 12px 20px; font-size: 0.8125rem; }
+.timeline li::before { content: ""; position: absolute; left: 0; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.timeline li.warn::before { background: var(--c-warn); } .timeline li.danger::before { background: var(--c-ng); } .timeline li.ok::before { background: var(--c-ok); }
+
+/* 抽屜（Drawer）：本案不用 Modal，彈窗一律由右側滑入；遮罩黑 50%，標題列白底＋✕ */
+.modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); display: flex; justify-content: flex-end; align-items: stretch; z-index: 100; padding: 0; animation: dr-fade .18s ease; }
+.modal { background: #fff; box-shadow: -4px 0 10px rgba(0, 0, 0, .25); width: min(560px, 100%); max-width: none; height: 100%; max-height: none; overflow-y: auto; padding: 0 24px; display: flex; flex-direction: column; animation: dr-in .24s cubic-bezier(.2, .8, .2, 1); }
+.modal.wide { width: min(980px, 100%); }
+.modal h3 { position: sticky; top: 0; z-index: 2; margin: 0 -24px 16px; padding: 16px 24px; font-size: 1.125rem; font-weight: 700; color: var(--text); background: #fff; border-bottom: 1px solid var(--cell-in); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.modal h3::after { content: "✕"; font-size: 1rem; line-height: 1; padding: 8px 0 8px 16px; cursor: pointer; color: var(--gray); flex: none; }
+.modal h3:hover::after { color: var(--text); }
+.modal .foot { display: flex; gap: 8px; justify-content: flex-end; position: sticky; bottom: 0; margin: auto -24px 0; padding: 12px 24px; background: #fff; border-top: 1px solid var(--cell-in); z-index: 2; }
+@keyframes dr-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes dr-fade { from { opacity: 0; } to { opacity: 1; } }
+/* 訊息：白底、依類型 1px 彩框、圓角 5、陰影 0 4 10；置中浮在上方 */
+.toast { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); background: #fff; color: var(--text); border: 1px solid var(--c-ok); padding: 12px 20px; border-radius: 5px; z-index: 300; max-width: 90vw; box-shadow: 0 4px 10px rgba(0, 0, 0, .25); }
+.toast::before { content: "●"; color: var(--c-ok); margin-right: 8px; }
+.toast.ng { border-color: var(--c-ng); background: #fff; } .toast.ng::before { color: var(--c-ng); }
+.table { width: 100%; border-collapse: collapse; border: 1px solid var(--cell-line); }
+.table th { text-align: left; font-weight: 700; color: var(--th-text); font-size: 1rem; padding: 8px 12px; border: 1px solid var(--cell-line); background: var(--th); white-space: nowrap; }
+.table td { padding: 8px 12px; border: 1px solid var(--cell-line); vertical-align: top; color: var(--text); background: #fff; }
+.table tbody tr:nth-child(even) td { background: #ebedf0; }
+.table tr.click { cursor: pointer; } .table tr.click:hover td { background: #d9f0f8; } .table tr.sel td { background: #cdeaf5 !important; }
+.table tr.err td { background: #fef0f0 !important; }
+.photo { background: #d3d9e3; color: #334155; font-size: 0.6875rem; display: flex; align-items: flex-end; border-radius: 6px; overflow: hidden; position: relative; }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo span { position: absolute; left: 6px; bottom: 3px; }
+.modal > * { flex-shrink: 0; }   /* 內容超過視窗高度時捲動，不要把欄位壓扁 */
+/* 抽屜底部：取消＝淡紅底紅框（設計標準按鈕規範），確定＝主色 */
+.modal .foot .btn:not(.primary):not(.danger):not(.green):not(.amber) { color: var(--c-ng); border-color: var(--c-ng); background: #fef0f0; } .modal .foot .btn:not(.primary):not(.danger):not(.green):not(.amber):hover { background: var(--c-ng); color: #fff; }
