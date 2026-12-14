@@ -199,3 +199,4 @@ fieldset.plain-fs:disabled input, fieldset.plain-fs:disabled select, fieldset.pl
 .te-bar { justify-content: space-between; border-bottom: 1px solid var(--cell-in); margin-bottom: 12px; }
 .te-bar .tabs { border: 0; margin: 0; overflow: visible; flex-wrap: wrap; }
 .te-tools { margin-left: auto; padding: 6px 0; }
+.page-head > .hint { margin-left: auto; }

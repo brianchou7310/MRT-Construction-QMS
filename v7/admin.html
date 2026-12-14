@@ -6,8 +6,8 @@
 <link rel="icon" href="images/logo.png">
 <title>捷運施工查驗系統 - 後台管理 v7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css?v=20261214d">
-<link rel="stylesheet" href="css/admin.css?v=20261214d">
+<link rel="stylesheet" href="css/common.css?v=20261214e">
+<link rel="stylesheet" href="css/admin.css?v=20261214e">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -58,7 +58,7 @@
 <template v-if="page==='holds'">
   <div class="panel">
   <div class="page-head">
-    <div><h1>停留點會驗管理</h1><div class="muted">規則：廠商須於會驗前 {{ d.params.holdAdvanceHours }} 小時申請・監造須於 {{ d.params.replyHours }} 小時內回覆・逾時寄 Email 提醒並通知主管</div></div>
+    <div><h1>停留點會驗管理</h1><details class="hint"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">規則：廠商須於會驗前 {{ d.params.holdAdvanceHours }} 小時申請・監造須於 {{ d.params.replyHours }} 小時內回覆・逾時寄 Email 提醒並通知主管</div></details></div>
     <div class="row"><select v-model="tenderFilter" style="width:auto"><option value="all">全部標別</option><option v-for="t in d.tenders" :value="t.id">{{ Q.tLabel(t) }}</option></select><button class="btn" @click="calView=!calView">{{ calView?'切換清單檢視':'切換日曆檢視' }}</button></div>
   </div>
   <div class="tabs"><a v-for="t in holdTabs" :key="t[0]" :class="{on: holdTab===t[0]}" @click="holdTab=t[0]">{{ t[1] }} {{ holdCount(t[0]) }}</a></div>
@@ -204,7 +204,7 @@
   </div>
   <div class="foot"><span class="grow muted small">已勾選 {{ pickSel.length }} 筆</span><button class="btn" @click="pick=null">取消</button><button class="btn primary" :disabled="!pickSel.length" @click="doPick">加入 {{ pickSel.length || '' }} 個標案</button></div></div></div>
 <!-- 缺失複查 -->
-<div class="modal-bg" v-if="defShow" @click.self="defShow=null"><div class="modal"><h3>缺失 {{ defShow.x.id }}｜{{ defShow.x.title }}</h3>
+<div class="modal-bg" v-if="defShow" @click.self="defShow=null"><div class="modal"><h3><span>缺失 {{ defShow.x.id }}｜{{ defShow.x.title }} <details class="hint" v-if="defShow.x.status!=='closed'"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">缺失改善與缺失複查都需簽名，請至「現場作業」操作（改善：廠商；複查：{{ Q.isSelfDefect(defShow.x) ? '廠商' : '工務所' }}）。後台僅供檢視。</div></details></span></h3>
   <div class="alert info mb">{{ defShow.x.location }}｜來源：{{ defShow.x.source }}｜期限 {{ Q.fmtD(defShow.x.due) }}｜<span class="chip" :class="defCls(defShow.x)">{{ defText(defShow.x) }}</span></div>
   <template v-if="defShow.x.fix && defShow.x.fix.items"><label class="f">缺失改善（{{ defShow.x.fix.by }}・{{ Q.fmtDT(defShow.x.fix.at) }}）</label>
     <div class="row mt" v-for="(it,i) in defShow.x.fix.items" :key="i" style="align-items:flex-start"><div class="photo th" style="width:120px;height:90px;flex:none"><img v-if="it.photo && it.photo!=='*'" :src="it.photo" style="width:100%;height:100%;object-fit:cover"><span v-else>示範照片</span></div><div class="pre grow">{{ i+1 }}. {{ it.desc }}</div></div>
@@ -215,7 +215,7 @@
     <div class="row wrap mt" v-if="(defShow.x.fix.photos||[]).length"><div class="photo th" v-for="(p,i) in defShow.x.fix.photos" :key="i" style="width:120px;height:90px;overflow:hidden;border-radius:6px"><img v-if="p && p!=='*'" :src="p" style="width:100%;height:100%;object-fit:cover"><span v-else>示範照片</span></div></div></template>
   <div class="alert warn" v-if="!defShow.x.fix && defShow.x.status==='review'">廠商未附改善說明（示範資料）。</div>
   <template v-if="(defShow.x.history||[]).length"><h4 class="mt mb">處理歷程</h4><ul class="timeline"><li v-for="(h,i) in defShow.x.history" :key="i">{{ Q.fmtDT(h.at) }} {{ h.text }}</li></ul></template>
-  <div class="alert info mt" v-if="defShow.x.status!=='closed'">缺失改善與缺失複查都需簽名，請至「現場作業」操作（改善：廠商；複查：{{ Q.isSelfDefect(defShow.x) ? '廠商' : '工務所' }}）。後台僅供檢視。</div>
+  
   <div class="foot"><button class="btn primary" @click="defShow=null">關閉</button></div></div></div>
 
 <!-- ================= 標案與分項工程 ================= -->
@@ -278,10 +278,10 @@
     </div>
     <div class="card tpl-edit" v-if="edit">
       <div class="te-head">
-        <div class="te-title"><h2>{{ edit.kind==='self'?'表'+edit.code+' ':'' }}{{ edit.name }}</h2><span class="chip" v-if="edit.unitNo">單元 {{ edit.unitNo }}</span><span class="chip" :class="edit.kind==='self'?'blue':'warn'">{{ edit.kind==='self'?'自主檢查表':'抽查紀錄表' }}</span><span class="chip" :class="rvCls(edit)">v{{ edit.version }} {{ rvText(edit) }}</span></div>
+        <div class="te-title"><h2>{{ edit.kind==='self'?'表'+edit.code+' ':'' }}{{ edit.name }}</h2><span class="chip" v-if="edit.unitNo">單元 {{ edit.unitNo }}</span><span class="chip" :class="edit.kind==='self'?'blue':'warn'">{{ edit.kind==='self'?'自主檢查表':'抽查紀錄表' }}</span><span class="chip" :class="rvCls(edit)">v{{ edit.version }} {{ rvText(edit) }}</span><details class="hint"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">{{ tplNote.text }}</div></details></div>
         <div class="te-actions"><template v-if="rvOf(edit)==='draft' && canEditTpl"><button class="btn" @click="openReview('送審')">送審</button></template><template v-if="rvOf(edit)==='submitted' && canReviewTpl"><button class="btn danger" @click="openReview('退回')">退回</button><button class="btn green" @click="openReview('核定')">核定定版</button></template><template v-if="rvOf(edit)==='locked' && edit.status==='published' && canReviewTpl"><button class="btn amber" @click="openReview('解除鎖定')" title="計畫書改版時使用：舊版維持已定版，另建新版本讓廠商修改">解除鎖定</button></template><button class="btn primary" :disabled="!tplEditable" @click="saveEdit">儲存</button></div>
       </div>
-      <div class="alert te-note" :class="tplNote.cls">{{ tplNote.text }}</div>
+      
       <fieldset class="plain-fs" :disabled="!tplEditable">
       <dl class="te-meta">
         <div><dt>填寫方式</dt><dd><div class="seg"><button :class="{on: edit.fillMode!=='pdf'}" @click="edit.fillMode='online'">線上表單</button><button :class="{on: edit.fillMode==='pdf'}" @click="edit.fillMode='pdf'">空白範本（PDF）</button></div></dd></div>
@@ -425,8 +425,8 @@
   <div><label class="f">狀態</label><select v-model="swForm.status"><option>施工中</option><option>未開始</option><option>已完成</option></select></div></div>
   <div class="foot"><button class="btn" @click="swForm=null">取消</button><button class="btn primary" @click="saveSw">儲存</button></div></div></div>
 
-<div class="modal-bg" v-if="swImp" @click.self="swImp=null"><div class="modal wide"><h3>匯入分項工程 → {{ selTender.name }}</h3>
-  <div class="alert info mb">上傳 Excel（.xlsx／.xls，讀取第一個工作表）或 CSV。第一列為欄位標題：<b>分項工程</b>（必填）、項次、數量、單位（預設「式」）、狀態（施工中／未開始／已完成，預設施工中）。可先下載樣本，裡面會帶出本標案目前的分項工程當參考。</div>
+<div class="modal-bg" v-if="swImp" @click.self="swImp=null"><div class="modal wide"><h3><span>匯入分項工程 → {{ selTender.name }} <details class="hint"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">上傳 Excel（.xlsx／.xls，讀取第一個工作表）或 CSV。第一列為欄位標題：<b>分項工程</b>（必填）、項次、數量、單位（預設「式」）、狀態（施工中／未開始／已完成，預設施工中）。可先下載樣本，裡面會帶出本標案目前的分項工程當參考。</div></details></span></h3>
+  
   <div class="row wrap mb"><input type="file" accept=".xlsx,.xls,.csv,text/csv" @change="onSwFile"><button class="btn" @click="downloadSwSample">下載匯入樣本（.xlsx）</button></div>
   <div class="alert ng mb" v-if="swImp.err">{{ swImp.err }}</div>
   <template v-if="swImp.rows.length">
@@ -438,8 +438,9 @@
     <div class="mt">可匯入 <b>{{ swImpOk.length }}</b> 列，<b :style="swImpBad?'color:var(--ng)':''">{{ swImpBad }}</b> 列有錯誤將略過</div>
   </template>
   <div class="foot"><button class="btn" @click="swImp=null">取消</button><button class="btn primary" :disabled="!swImpOk.length" @click="doSwImp">匯入</button></div></div></div>
-<div class="modal-bg" v-if="unitForm" @click.self="unitForm=null"><div class="modal"><h3>單元管理</h3>
-  <div class="alert info mb">分項工程：<b>{{ (swById(tplSw)||{}).no }}、{{ (swById(tplSw)||{}).name }}</b><br>單元為選用層級：<b>設定單元後，自主檢查表與抽查紀錄表只能掛在單元下，不可掛在分項工程層</b>，現場新增自主檢查／隨機抽查時就要先選單元。同一分項工程內的單元編號不可重複。</div>
+<div class="modal-bg" v-if="unitForm" @click.self="unitForm=null"><div class="modal"><h3><span>單元管理 <details class="hint"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">單元為選用層級：<b>設定單元後，自主檢查表與抽查紀錄表只能掛在單元下，不可掛在分項工程層</b>，現場新增自主檢查／隨機抽查時就要先選單元。同一分項工程內的單元編號不可重複。</div></details></span></h3>
+  <div class="mb">分項工程：<b>{{ (swById(tplSw)||{}).no }}、{{ (swById(tplSw)||{}).name }}</b></div>
+  
   <label class="f">單元編號</label><div class="row"><input type="text" v-model="unitForm.code" placeholder="例：P12、BP-01、A區" @keyup.enter="addUnit" @input="unitForm.err=''"><button class="btn primary" @click="addUnit">新增</button></div>
   <div class="alert ng mt" v-if="unitForm.err">{{ unitForm.err }}</div>
   <h4 class="mt">已設定的單元（{{ tplUnits.length }}）</h4>
@@ -448,12 +449,12 @@
     <tr v-for="u in tplUnits" :key="u"><td><b>{{ u }}</b></td><td class="right">{{ unitTplN(tplSw, u) }} 張</td><td class="right nowrap"><button class="btn sm" @click="tplUnit=u; unitForm=null">設定表單</button> <button class="btn sm danger" @click="delUnit(u)">刪</button></td></tr></tbody></table>
   <div class="foot"><button class="btn primary" @click="unitForm=null">完成</button></div></div></div>
 <!-- 表單範本審查：送審／核定／退回／解除鎖定 -->
-<div class="modal-bg" v-if="reviewForm" @click.self="reviewForm=null"><div class="modal"><h3>{{ reviewForm.batch ? '送審本分項全部編輯中表單' : reviewForm.act }}<template v-if="!reviewForm.batch && edit"> → {{ edit.kind==='self' ? '表'+edit.code+' ' : '' }}{{ edit.name }} v{{ edit.version }}</template></h3>
-  <div class="alert info mb" v-if="reviewForm.batch">將送審 {{ reviewForm.n }} 張編輯中的表單（含各單元），送審後內容唯讀，等待工務所審核。</div>
-  <div class="alert info mb" v-else-if="reviewForm.act==='送審'">送審後內容唯讀，由工務所「核定定版」或「退回」。</div>
-  <div class="alert info mb" v-else-if="reviewForm.act==='核定'">核定後即定版、不能再修改；現場新建立的表單會使用此版本（執行中的表單版次不變）。</div>
-  <div class="alert warn mb" v-else-if="reviewForm.act==='退回'">退回後回到「編輯中」，廠商可繼續修改。</div>
-  <div class="alert warn mb" v-else>解除鎖定後，舊版維持已定版（現場、執行中的表單不受影響），並複製為新版本 v{{ edit.version+1 }}（編輯中）讓廠商修改，修改完成再送審、核定定版。</div>
+<div class="modal-bg" v-if="reviewForm" @click.self="reviewForm=null"><div class="modal"><h3><span>{{ reviewForm.batch ? '送審本分項全部編輯中表單' : reviewForm.act }}<template v-if="!reviewForm.batch && edit"> → {{ edit.kind==='self' ? '表'+edit.code+' ' : '' }}{{ edit.name }} v{{ edit.version }}</template> <details class="hint" v-if="reviewForm.batch || reviewForm.act==='送審' || reviewForm.act==='核定'"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop"><span v-if="reviewForm.batch">將送審 {{ reviewForm.n }} 張編輯中的表單（含各單元），送審後內容唯讀，等待工務所審核。</span><span v-else-if="reviewForm.act==='送審'">送審後內容唯讀，由工務所「核定定版」或「退回」。</span><span v-else>核定後即定版、不能再修改；現場新建立的表單會使用此版本（執行中的表單版次不變）。</span></div></details></span></h3>
+  
+  
+  
+  <div class="alert warn mb" v-if="reviewForm.act==='退回'">退回後回到「編輯中」，廠商可繼續修改。</div>
+  <div class="alert warn mb" v-if="!reviewForm.batch && reviewForm.act==='解除鎖定'">解除鎖定後，舊版維持已定版（現場、執行中的表單不受影響），並複製為新版本 v{{ edit.version+1 }}（編輯中）讓廠商修改，修改完成再送審、核定定版。</div>
   <label class="f">{{ reviewForm.act==='退回' ? '退回原因（必填）' : reviewForm.act==='解除鎖定' ? '解除鎖定原因（必填，例如：施工計畫書改版）' : '說明（選填）' }}</label><textarea rows="3" v-model="reviewForm.note"></textarea>
   <div class="foot"><button class="btn" @click="reviewForm=null">取消</button><button class="btn primary" @click="doReview">確定{{ reviewForm.batch ? '送審' : reviewForm.act }}</button></div>
 </div></div>
@@ -505,8 +506,8 @@
   <div class="foot"><button class="btn" @click="newTplForm=null">取消</button><button class="btn primary" @click="createTpl">建立</button></div></div></div>
 
 <!-- 匯入檢查項目 -->
-<div class="modal-bg" v-if="bulk" @click.self="bulk=null"><div class="modal wide"><h3>匯入此分項全部表單 → {{ (swById(tplSw)||{}).no }}、{{ (swById(tplSw)||{}).name }}</h3>
-  <div class="alert info mb">一次匯入本分項工程的<b>單元、線上表單（自主檢查表／抽查紀錄表）、檢查項目</b>。可先按「匯出目前內容」取得本分項全部線上表單，修改後再匯入；新建時可下載「空白範本（含範例資料）」參考格式（工作表：單元、表單、檢查項目、可連結表單）。空白範本 PDF 請在系統內個別建立。<br>同表號已存在時只能更新「編輯中」的表單；送審中或已定版的表單會被擋下，需先由工務所「解除鎖定」。新建的表單為「編輯中」，送審並經工務所核定後現場才能使用。</div>
+<div class="modal-bg" v-if="bulk" @click.self="bulk=null"><div class="modal wide"><h3><span>匯入此分項全部表單 → {{ (swById(tplSw)||{}).no }}、{{ (swById(tplSw)||{}).name }} <details class="hint"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">一次匯入本分項工程的<b>單元、線上表單（自主檢查表／抽查紀錄表）、檢查項目</b>。可先按「匯出目前內容」取得本分項全部線上表單，修改後再匯入；新建時可下載「空白範本（含範例資料）」參考格式（工作表：單元、表單、檢查項目、可連結表單）。空白範本 PDF 請在系統內個別建立。<br>同表號已存在時只能更新「編輯中」的表單；送審中或已定版的表單會被擋下，需先由工務所「解除鎖定」。新建的表單為「編輯中」，送審並經工務所核定後現場才能使用。</div></details></span></h3>
+  
   <div class="row wrap mb"><input type="file" accept=".xlsx,.xls" @change="onBulkFile"><button class="btn" @click="exportSubwork">匯出目前內容（.xlsx）</button><button class="btn" @click="downloadBulkSample">空白範本（含範例資料）</button><span class="muted small" v-if="bulk.fileName">{{ bulk.fileName }}</span></div>
   <div class="alert ng mb" v-if="bulk.err">{{ bulk.err }}</div>
   <div class="alert ok mb" v-if="bulk.done">匯入完成：新增 {{ bulk.done.add }} 張、更新 {{ bulk.done.upd }} 張<template v-if="bulk.done.units">，新增單元 {{ bulk.done.units }} 個</template>。</div>
@@ -527,8 +528,8 @@
   <div class="row mt" style="justify-content:flex-end"><button class="btn" @click="bulk=null">{{ bulk.done ? '關閉' : '取消' }}</button><button class="btn primary" v-if="!bulk.done" :disabled="!bulkOk.length" @click="doBulk">匯入 {{ bulkOk.length }} 張表單</button></div>
   <!-- 下半部：上傳 PDF，AI 分析 -->
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
-  <h4>上傳表單 PDF，AI 分析後匯入</h4>
-  <div class="alert info mb">上傳自主檢查表或抽查記錄表的 <b>PDF</b>（需含文字層，掃描檔無法辨識），AI 會辨識表單名稱、表號、檢查項目與檢查標準；確認預覽後按「匯入為表單範本」。上傳的 PDF 會自動成為該範本的<b>原始表單</b>。<span class="muted">（雛型為模擬分析，結果請於預覽中核對修改。）</span></div>
+  <h4>上傳表單 PDF，AI 分析後匯入 <details class="hint"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">上傳自主檢查表或抽查記錄表的 <b>PDF</b>（需含文字層，掃描檔無法辨識），AI 會辨識表單名稱、表號、檢查項目與檢查標準；確認預覽後按「匯入為表單範本」。上傳的 PDF 會自動成為該範本的<b>原始表單</b>。<span class="muted">（雛型為模擬分析，結果請於預覽中核對修改。）</span></div></details></h4>
+  
   <div class="row wrap mb"><input type="file" accept="application/pdf,.pdf" @change="onBulkPdf" :disabled="bulk.pdf.busy"><span class="muted small" v-if="bulk.pdf.file && !bulk.pdf.busy">{{ bulk.pdf.file.name }}（{{ Q.fmtSize(bulk.pdf.file.size) }}）</span></div>
   <div class="alert warn mb" v-if="bulk.pdf.busy"><b>AI 分析中…</b> {{ bulk.pdf.step }}</div>
   <div class="alert ng mb" v-if="bulk.pdf.err">{{ bulk.pdf.err }}</div>
@@ -543,8 +544,8 @@
       <tr v-if="!bulk.pdf.res.items.length"><td colspan="7" class="muted">沒有辨識到檢查項目</td></tr></tbody></table></div>
     <div class="row mt"><span class="grow muted small">共 {{ bulk.pdf.res.items.length }} 項；項目一律匯入為「實際檢查情形：文字」（PDF 上的填寫欄位文字帶入預設文字），階段依 PDF 的施工前／中／後判斷，可逐項調整。</span><button class="btn primary" :disabled="!bulk.pdf.res.items.length" @click="doPdfImport">匯入為表單範本</button></div>
   </template></div></div>
-<div class="modal-bg" v-if="stageForm" @click.self="stageForm=null"><div class="modal"><h3>階段設定 → {{ edit && edit.name }}</h3>
-  <div class="alert info mb">階段決定現場填寫時的頁籤與順序：前一個階段的項目都判定完，才能填下一個階段。可改名、新增、刪除、調整順序（例：挖掘前／挖掘中／挖掘後）。只有「編輯中」的範本可修改；執行中的表單維持原版次的階段。</div>
+<div class="modal-bg" v-if="stageForm" @click.self="stageForm=null"><div class="modal"><h3><span>階段設定 → {{ edit && edit.name }} <details class="hint"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">階段決定現場填寫時的頁籤與順序：前一個階段的項目都判定完，才能填下一個階段。可改名、新增、刪除、調整順序（例：挖掘前／挖掘中／挖掘後）。只有「編輯中」的範本可修改；執行中的表單維持原版次的階段。</div></details></span></h3>
+  
   <label class="f">快速套用</label><div class="row wrap mb"><button class="btn sm" v-for="p in STAGE_PRESETS" :key="p.join()" @click="stagePreset(p)">{{ p.join('／') }}</button></div>
   <table class="table"><thead><tr><th style="width:56px">順序</th><th>階段名稱</th><th class="right">檢查項目</th><th></th></tr></thead><tbody>
     <tr v-for="(r,i) in stageForm.rows" :key="r.key"><td class="nowrap"><a @click="stageMove(i,-1)">▲</a> <a @click="stageMove(i,1)">▼</a></td><td><input type="text" v-model="r.name" placeholder="例：挖掘前" @input="stageForm.err=''"></td><td class="right">{{ stageItemN(r.key) }} 項</td><td class="right"><button class="btn sm danger" :disabled="stageItemN(r.key)>0 || stageForm.rows.length<=1" :title="stageItemN(r.key) ? '此階段還有檢查項目，不可刪除' : ''" @click="stageDel(i)">刪</button></td></tr>
@@ -552,8 +553,8 @@
   <button class="btn sm mt" @click="stageAdd">＋ 新增階段</button>
   <div class="alert ng mt" v-if="stageForm.err">{{ stageForm.err }}</div>
   <div class="foot"><button class="btn" @click="stageForm=null">取消</button><button class="btn primary" @click="applyStages">套用</button></div></div></div>
-<div class="modal-bg" v-if="itemImp" @click.self="itemImp=null"><div class="modal wide"><h3>匯入檢查項目 → {{ edit && ((edit.kind==='self' ? '表' + edit.code + ' ' : '') + edit.name) }}{{ edit && edit.unitNo ? '（單元 ' + edit.unitNo + '）' : '' }}</h3>
-  <div class="alert info mb">使用與「匯入此分項全部表單」相同的 Excel 格式（工作表：表單、檢查項目，可含單元）。建議先按「匯出 Excel」取得目前內容，修改後再匯入。系統會找檔案中與目前表號相同的表單；檢查項目與階段設定會一起匯入，按「儲存」才會生效。</div>
+<div class="modal-bg" v-if="itemImp" @click.self="itemImp=null"><div class="modal wide"><h3><span>匯入檢查項目 → {{ edit && ((edit.kind==='self' ? '表' + edit.code + ' ' : '') + edit.name) }}{{ edit && edit.unitNo ? '（單元 ' + edit.unitNo + '）' : '' }} <details class="hint"><summary title="說明" aria-label="說明">!</summary><div class="hint-pop">使用與「匯入此分項全部表單」相同的 Excel 格式（工作表：表單、檢查項目，可含單元）。建議先按「匯出 Excel」取得目前內容，修改後再匯入。系統會找檔案中與目前表號相同的表單；檢查項目與階段設定會一起匯入，按「儲存」才會生效。</div></details></span></h3>
+  
   <div class="row wrap mb"><input type="file" accept=".xlsx,.xls" @change="onItemFile"><button class="btn" @click="exportXlsx">匯出目前內容（.xlsx）</button><button class="btn" @click="downloadBulkSample">空白範本（含範例資料）</button><span class="muted small" v-if="itemImp.fileName">{{ itemImp.fileName }}</span></div>
   <div class="alert ng mb" v-if="itemImp.err">{{ itemImp.err }}</div>
   <template v-if="itemImp.res && itemImpForm">
@@ -600,17 +601,17 @@
 </div>
 <script src="lib/vue.global.prod.js"></script>
 <script src="lib/xlsx.full.min.js"></script>
-<script src="templates/export-template.js?v=20261214d"></script>
-<script src="js/drawer.js?v=20261214d"></script>
-<script src="js/sample-pdfs.js?v=20261214d"></script>
+<script src="templates/export-template.js?v=20261214e"></script>
+<script src="js/drawer.js?v=20261214e"></script>
+<script src="js/sample-pdfs.js?v=20261214e"></script>
 <script src="lib/html2canvas.min.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jszip.min.js"></script>
-<script src="js/pdfimport.js?v=20261214d"></script>
-<script src="js/formpdf.js?v=20261214d"></script>
-<script src="js/projbase.js?v=20261214d"></script>
-<script src="js/emplbase.js?v=20261214d"></script>
-<script src="js/db.js?v=20261214d"></script>
+<script src="js/pdfimport.js?v=20261214e"></script>
+<script src="js/formpdf.js?v=20261214e"></script>
+<script src="js/projbase.js?v=20261214e"></script>
+<script src="js/emplbase.js?v=20261214e"></script>
+<script src="js/db.js?v=20261214e"></script>
 <script src="js/admin.js?v=20261210a"></script>
 </body>
 </html>

@@ -80,3 +80,10 @@ label.f { display: block; font-size: .8125rem; color: var(--gray); margin-bottom
 .modal > * { flex-shrink: 0; }   /* 內容超過視窗高度時捲動，不要把欄位壓扁 */
 /* 抽屜底部：取消＝淡紅底紅框（設計標準按鈕規範），確定＝主色 */
 .modal .foot .btn:not(.primary):not(.danger):not(.green):not(.amber) { color: var(--c-ng); border-color: var(--c-ng); background: #fef0f0; } .modal .foot .btn:not(.primary):not(.danger):not(.green):not(.amber):hover { background: var(--c-ng); color: #fff; }
+
+/* 說明圖示：畫面只放「!」，點選才顯示說明 */
+.hint { display: inline-block; vertical-align: middle; }
+.hint > summary { list-style: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #007ca0; color: #007ca0; background: #fff; font: 700 14px/19px sans-serif; text-align: center; cursor: pointer; user-select: none; }
+.hint > summary::-webkit-details-marker { display: none; }
+.hint[open] > summary { background: #007ca0; color: #fff; }
+.hint-pop { position: fixed; z-index: 300; width: max-content; max-width: min(360px, calc(100vw - 16px)); max-height: 60vh; overflow-y: auto; padding: 12px 14px; background: #fff; border: 1px solid #909399; border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); color: #303133; font-size: .875rem; font-weight: 400; line-height: 1.6; text-align: left; white-space: normal; }
