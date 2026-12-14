@@ -201,7 +201,15 @@ createApp({
       return f;
     }
     function openNew(unit) { newForm.value = newFormInit('self', unit); }
-    async function createSc() {
+    /* 建立表單：避免連點；失敗或太久沒回應都要讓使用者看得到 */
+    const creating = ref(false);
+    async function runCreate(job) {
+      if (creating.value) return; creating.value = true;
+      const slow = setTimeout(() => { creating.value = false; toast('本機資料庫沒有回應，請關閉此分頁後重新開啟', true); }, 8000);
+      try { await job(); } catch (e) { console.error(e); toast('建立失敗：' + (e && (e.message || e.name) || e), true); } finally { clearTimeout(slow); creating.value = false; }
+    }
+    const createSc = () => runCreate(doCreateSc), createSpot = () => runCreate(doCreateSpot);
+    async function doCreateSc() {
       const f = newForm.value; if (!f.tenderId || !f.subworkId || !f.templateId) return toast('請依序選擇標號、工項、表單', true);
       if (unitOpts(f.subworkId, 'self').length && !unitOpts(f.subworkId, 'self').includes(f.unit)) return toast('請選擇單元', true);
       // 同標案、工項、單元、表號只能填寫一次：已存在（填寫中或已簽認）就直接開啟；要重填須先作廢
@@ -209,7 +217,7 @@ createApp({
       const same = (await Q.findSelfDup({ tenderId: f.tenderId, subworkId: f.subworkId, unit, code: tpl.code }));
       if (same) { newForm.value = null; await openSc(same.id); return toast(`${w} 的表${tpl.code} 已建立過（${same.id}），同標案、工項、單元、表號只能填寫一次，已直接開啟`); }
       let sc; try { sc = await Q.newSelfCheck({ templateId: f.templateId, unit, location: f.location.trim() }); } catch (e) { return toast(e.message, true); }
-      newForm.value = null; await load(); openSc(sc.id);
+      newForm.value = null; await load(); await openSc(sc.id);
     }
 
     /* ---------- 自主檢查表單 ---------- */
@@ -412,10 +420,10 @@ createApp({
     }
     async function leaveSpot() { await spFlush(); await dropLock('spotChecks', sp.value); spLockedBy.value = null; sp.value = null; view.value = 'spots'; await load(); }
     function openSpotNew() { spNew.value = newFormInit('spot'); }
-    async function createSpot() {
+    async function doCreateSpot() {
       const f = spNew.value; if (!f.tenderId || !f.subworkId || !f.templateId) return toast('請依序選擇標號、工項、表單', true);
       if (unitOpts(f.subworkId, 'spot').length && !unitOpts(f.subworkId, 'spot').includes(f.unit)) return toast('請選擇單元', true);
-      const rec = await Q.newSpotCheck({ templateId: f.templateId, unit: f.unit || '', location: f.location.trim() }); spNew.value = null; await load(); openSpot(rec.id);
+      const rec = await Q.newSpotCheck({ templateId: f.templateId, unit: f.unit || '', location: f.location.trim() }); spNew.value = null; await load(); await openSpot(rec.id);
     }
 
     /* ---------- 空白範本（PDF）工作流程：下載鎖定 → 上傳續填 → 現地手寫簽名 → 憑證加簽結案 ---------- */
@@ -783,7 +791,7 @@ createApp({
     });
 
     return {
-      Q, d, loaded, now, statusBar, barCls, scLockedBy, spLockedBy, photoPick, doPickPhoto, canWithdrawSig, withdrawSig, vendorId, vendorsOf, allDepts, online, sync, syncN, syncGroups, syncText, flushSync, prep, prepOk, prepStale, runPrep, view, todoTab, tenderSel, dept, deptName, projOf, projOpts, docProj, docList, fc, fsp, scOpts, spOpts, setF, clearF, NO_UNIT, scAll, spAll, allTenderLabel, role, isSup, me, wide, toastMsg, toastNg, toast, tplOf, rel, hh, todayLabel, reqCls,
+      creating, Q, d, loaded, now, statusBar, barCls, scLockedBy, spLockedBy, photoPick, doPickPhoto, canWithdrawSig, withdrawSig, vendorId, vendorsOf, allDepts, online, sync, syncN, syncGroups, syncText, flushSync, prep, prepOk, prepStale, runPrep, view, todoTab, tenderSel, dept, deptName, projOf, projOpts, docProj, docList, fc, fsp, scOpts, spOpts, setF, clearF, NO_UNIT, scAll, spAll, allTenderLabel, role, isSup, me, wide, toastMsg, toastNg, toast, tplOf, rel, hh, todayLabel, reqCls,
       todoReqs, rejectedCards, defTodos, draftSpots, pdfTodos, openPdfTodo, openDefects, todoCount, holdFilter, holdsList, selReqId, selReq, sched, selectReq, reqText, reqPhotos, lockedAfter, doSchedule, doReject, doStart, doCancel,
       pf, pfPreview, pfUrl, pfTpl, pfRec, pfSelf, pfSt, wfCls, pfCanLock, pfIsLocker, pfCanClose, pfCanVendor, pfCanUnfreeze, pfHint, pfDownloadBlank, pfDownloadCur, pfLock, pfCancel, wfUp, wfCert, wfVen, wfUnf, openWfUp, onWfUpFile, submitWfUp, openWfVen, onWfVenFile, submitWfVen, openWfCert, submitWfCert, openWfUnf, submitWfUnf, dlLog, leavePdf, isDirector, scList, scProgress, newForm, tenderOpts, swOpts, tplOpts, unitOpts, ut, cascade, openNew, createSc,
       cur, curTpl, stageTab, itemNo, saveMsg, docShow, linkShow, applyForm, readonly, stageList, curItem, shownItems, judged, total, stageStat, stageDone, ans, ensure, lockOf, hstate, hreq, itemEditable, itemIcon, signLocked, spItemEd,
@@ -796,3 +804,5 @@ createApp({
     };
   }
 }).mount('#app');
+/* 其他未預期錯誤也顯示出來，手機上沒有主控台可看 */
+window.addEventListener('unhandledrejection', e => { const r = e.reason, el = document.createElement('div'); el.className = 'toast ng'; el.textContent = '發生錯誤：' + ((r && (r.message || r.name)) || r); document.body.appendChild(el); setTimeout(() => el.remove(), 6000); });

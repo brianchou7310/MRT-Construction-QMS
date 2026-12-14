@@ -23,12 +23,17 @@
     dbp = new Promise((res, rej) => {
       const r = indexedDB.open(DB_NAME, DB_VER);
       r.onupgradeneeded = () => { const db = r.result; STORES.forEach(s => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); }); };
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
+      r.onsuccess = () => { const db = r.result; db.onclose = () => { dbp = null; }; db.onversionchange = () => { db.close(); dbp = null; }; res(db); };
+      r.onerror = () => { dbp = null; rej(r.error); };
     });
     return dbp;
   }
+  // iOS Safari 切到背景後常中斷 IndexedDB 連線：遇到連線錯誤時重新開啟並重試一次
+  const lost = e => !!e && /InvalidStateError|UnknownError|TransactionInactiveError/.test(e.name) || /connection/i.test((e && e.message) || '');
   function tx(store, mode, fn) {
+    return txOnce(store, mode, fn).catch(e => { if (!lost(e)) throw e; dbp = null; return txOnce(store, mode, fn); });
+  }
+  function txOnce(store, mode, fn) {
     return open().then(db => new Promise((res, rej) => {
       const t = db.transaction(store, mode); let out;
       const req = fn(t.objectStore(store));

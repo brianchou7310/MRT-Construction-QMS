@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>捷運施工查驗系統 - 現場作業 v7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css?v=20261214f">
-<link rel="stylesheet" href="css/field.css?v=20261214f">
+<link rel="stylesheet" href="css/common.css?v=20261214g">
+<link rel="stylesheet" href="css/field.css?v=20261214g">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -431,7 +431,7 @@
   <label class="f mt">③ 表單</label><select v-model="newForm.templateId"><option v-for="t in tplOpts(newForm.subworkId, 'self', newForm.unit)" :value="t.id">表{{ t.code }} {{ t.name }}（{{ t.fillMode==='pdf' ? '空白範本 PDF' : '線上表單・'+t.items.length+' 項' }}）</option></select>
   <div class="alert warn mt" v-if="!newForm.templateId">此標號尚無可用的表單，請先到後台「表單範本」建立。</div>
   <label class="f mt">檢查位置（選填）</label><input type="text" v-model="newForm.location">
-  <div class="foot"><button class="btn" @click="newForm=null">取消</button><button class="btn primary" @click="createSc">建立並開始</button></div></div></div>
+  <div class="foot"><button class="btn" @click="newForm=null">取消</button><button class="btn primary" :disabled="creating" @click="createSc">{{ creating ? '建立中…' : '建立並開始' }}</button></div></div></div>
 <div class="modal-bg" v-if="spNew" @click.self="spNew=null"><div class="modal"><h3>新增隨機抽查</h3>
   <label class="f">① 標號</label><select v-model="spNew.tenderId" @change="cascade(spNew, 'spot', 'tender')"><option v-for="t in tenderOpts()" :value="t.id">{{ Q.tLabel(t) }}</option></select>
   <label class="f mt">② 工項（分項工程）</label><select v-model="spNew.subworkId" @change="cascade(spNew, 'spot', 'sw')"><option v-for="s in swOpts(spNew.tenderId, 'spot')" :value="s.id">{{ s.no }}、{{ s.name }}</option></select>
@@ -505,14 +505,14 @@
 <div class="toast" :class="{ng: toastNg}" v-if="toastMsg">{{ toastMsg }}</div>
 </div>
 <script src="lib/vue.global.prod.js"></script>
-<script src="js/drawer.js?v=20261214f"></script>
-<script src="js/sample-pdfs.js?v=20261214f"></script>
+<script src="js/drawer.js?v=20261214g"></script>
+<script src="js/sample-pdfs.js?v=20261214g"></script>
 <script src="lib/html2canvas.min.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script src="js/aijudge.js?v=20261214f"></script>
-<script src="js/formpdf.js?v=20261214f"></script>
-<script src="js/db.js?v=20261214f"></script>
-<script src="js/field.js?v=20261214f"></script>
+<script src="js/aijudge.js?v=20261214g"></script>
+<script src="js/formpdf.js?v=20261214g"></script>
+<script src="js/db.js?v=20261214g"></script>
+<script src="js/field.js?v=20261214g"></script>
 <script>if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function (e) { console.warn("離線快取未啟用：", e.message); }); });</script>
 </body>
 </html>
