@@ -238,8 +238,21 @@
   // 由 ProjBase 資料列建立系統內的標案（子標需帶入上層區段標）
   function tenderFromProj(r, up) {
     return { id: 'T-' + r.PROJ_ID, code: r.PROJ_ID, name: r.PROJ_NAME_C, type: r.PROJ_TYPE, parentCode: up ? up.PROJ_ID : '', parentName: up ? up.PROJ_NAME_C : '', parentSectionId: up ? up.WORK_SECTION_ID : '',
-      contId: r.CONT_ID || '', line: r.LINE_NM || '', contractor: (r.CONT_COMP_NAME_C || '').trim(), sectionId: r.WORK_SECTION_ID || '', sectionName: r.WORK_SECTION_NAME || '', supervisor: office(r.WORK_SECTION_NAME),
+      contId: r.CONT_ID || '', line: lineOf(r).map(x => x.nm).join('、') || r.LINE_NM || '', lines: lineOf(r), contractor: (r.CONT_COMP_NAME_C || '').trim(), sectionId: r.WORK_SECTION_ID || '', sectionName: r.WORK_SECTION_NAME || '', supervisor: office(r.WORK_SECTION_NAME),
       site: String(r.WORK_LOCA || '').replace(/\s+/g, ' ').trim(), start: rocDate(r.ACTU_STAR_DATE), end: rocDate(r.PLAN_FINI_DATE), amount: r.CONT_AMT_NT || 0, step: r.STEP_TYPE || '', status: STEP_TEXT[r.STEP_TYPE] || '—', desc: '', members: 0, src: 'projbase', addedAt: Date.now() };
+  }
+  // 線別（捷運局公用 API /API/PUB/EM/DortsLines）：代碼 → 名稱；順序比照 LINE_SQNC（其餘依代碼）
+  const LINE_NAMES = { E: '萬大線第一期', 2: '信義東延段', 3: '環狀線南環及北環', 5: '萬大線第二期', Q: '環狀線第一階段', S: '民生汐止線', J: '台中烏日文心北屯線', G: '松山線', Z: '代辦工程', X: '重置工程', 1: '土城線延伸頂埔段', 4: '環狀線東環', A: '桃園國際機場線', B: '內湖線', C: '中和線', D: '土城線', F: '桃園捷運', H: '新店線', I: '南北線', K: '新莊線', L: '蘆洲線', M: '木柵線', N: '南港線', P: '板橋線', R: '信義線', T: '淡水線', U: '南港東延段' };
+  const LINE_ORDER = Object.keys(LINE_NAMES);
+  // 標案的 LINE_CD 可能含多條線（以逗號、頓號、分號、斜線或空白分隔）→ 跨線
+  const lineOf = r => { const cds = String(r.LINE_CD || '').split(/[,，、;；\/\s　]+/).filter(Boolean); return cds.map(cd => ({ cd, nm: LINE_NAMES[cd] || (cds.length === 1 ? r.LINE_NM : '') || cd })); };
+  let _pbMap = null;
+  // 系統內標案的線別：新加入的標案有 lines；舊資料依標案管理系統資料補
+  function tLines(t) {
+    if (t && t.lines && t.lines.length) return t.lines;
+    if (!_pbMap) _pbMap = new Map((window.QMS_PROJBASE || []).map(r => [r.PROJ_ID, r]));
+    const r = t && _pbMap.get(t.code);
+    return r ? lineOf(r) : (t && t.line ? [{ cd: t.line, nm: t.line }] : []);
   }
   // 畫面用的短名稱：去掉共同前綴「臺北都會區大眾捷運系統」與「…區段標-」
   function tLabel(t) { if (!t) return ''; const n0 = String(t.name || ''); let n = n0.replace(/^臺北都會區大眾捷運系統/, '').replace(/^.*?區段標\s*[-－]?\s*/, '').replace(new RegExp('^' + String(t.code || '#').replace(/[^\w]/g, '') + '(施工標|標)?\\s*[-－]?\\s*'), '').trim(); return `${t.code} ${n || n0}`.trim(); }
@@ -961,7 +974,7 @@
     fmtDT, fmtD, fmtFull, toLocalInput, fromLocalInput, nextHour, atDay, relTime, uid, clone, hashOf,
     stageItems, stageDone, lockReason, holdState,
     PERM_ITEMS, PUB_STAFF, pubStaff, getPermUsers, setPermUser, userCat, getAudit, getLogins, logAction, logLogin, logLogout,
-    STEP_TEXT, PROJ_TYPE_TEXT, DEPTS, rocDate, sortTenders, tenderFromProj, tLabel, tenderInDept, projKey, projOptions,
+    STEP_TEXT, PROJ_TYPE_TEXT, LINE_NAMES, LINE_ORDER, lineOf, tLines, DEPTS, rocDate, sortTenders, tenderFromProj, tLabel, tenderInDept, projKey, projOptions,
     tickOverdue, newSelfCheck, saveSelf, applyHold, schedule, reject, spotOptions, startInspection, cancelInspection, withdrawDefect, reportFix, closeNotice, editLock, editUnlock, markUploaded, sigUpAt, setDepts, EDIT_LOCK_MS, recheckDefect, voidSelfCheck, findSelfDup, addAttachment, delAttachment, newSpotCheck, autoNa, migrateSpots, wfLock, wfCancel, wfUpload, wfVendorSign, wfClose, wfUnfreeze, pdfBlobUrl, downloadPdf, downloadAny, openAny, canPreview, fileToDataUrl, fmtSize, dataUrlSize, createDefect, isSelfDefect, finalizeSelf, finalizeSpot, setDefectStatus, saveTemplate, putMany, I, ensureKeys, baseId,
     REVIEW_TEXT, reviewOf, liveTemplates, liveOf, reviewTemplate, ADMIN_IDS, adminVisible, TM_DOCS, tmSearch, tmPdfFile
   };

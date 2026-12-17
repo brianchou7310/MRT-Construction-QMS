@@ -152,8 +152,21 @@ createApp({
     // 左側樹狀：各層可收合；點分項工程時右側直接篩選到該項
     const treeOpen = reactive({ T671: true }), grpOpen = reactive({}), swPick = ref(null);
     // 標案樹：區段標 → 子標；單一標另成一組
-    const treeGroups = computed(() => { const m = new Map(); d.tenders.slice().forEach(t => { const k = t.parentCode || ''; if (!m.has(k)) m.set(k, { key: k, code: k, name: t.parentName || '', items: [] }); m.get(k).items.push(t); });
+    const treeGroups = computed(() => { const m = new Map(); visTenders.value.slice().forEach(t => { const k = t.parentCode || ''; if (!m.has(k)) m.set(k, { key: k, code: k, name: t.parentName || '', items: [] }); m.get(k).items.push(t); });
       return [...m.values()].sort((a, b) => (a.key ? 0 : 1) - (b.key ? 0 : 1) || a.key.localeCompare(b.key)); });
+    // 線別篩選（下拉含各線標案數）與標號下拉（可搜尋、依區段標分組）
+    const lineSel = ref(''), tcOpen = ref(false), tcQ = ref(''), moreOpen = ref(false);
+    const lineOpts = computed(() => { const n = new Map(); d.tenders.forEach(t => Q.tLines(t).forEach(l => n.set(l.cd, { cd: l.cd, nm: l.nm, n: ((n.get(l.cd) || {}).n || 0) + 1 })));
+      return [...n.values()].sort((a, b) => (Q.LINE_ORDER.indexOf(a.cd) + 1 || 99) - (Q.LINE_ORDER.indexOf(b.cd) + 1 || 99) || a.cd.localeCompare(b.cd)); });
+    const visTenders = computed(() => d.tenders.filter(t => !lineSel.value || Q.tLines(t).some(l => l.cd === lineSel.value)));
+    const comboGroups = computed(() => { const q = tcQ.value.trim().toLowerCase(); const hit = t => !q || (t.code + ' ' + t.name).toLowerCase().includes(q);
+      return treeGroups.value.map(g => ({ ...g, items: g.items.filter(hit) })).filter(g => g.items.length); });
+    const tLineN = t => Q.tLines(t).length;
+    function onLineSel() { if (!visTenders.value.some(t => t.id === selTenderId.value)) { selTenderId.value = (visTenders.value[0] || {}).id || ''; swPick.value = null; } }
+    function toggleCombo() { tcOpen.value = !tcOpen.value; moreOpen.value = false; if (tcOpen.value) { tcQ.value = ''; nextTick(() => { const i = document.getElementById('tcQ'); if (i) i.focus(); }); } }
+    function comboPick(t) { selTenderId.value = t.id; swPick.value = null; tcOpen.value = false; }
+    function comboEnter() { const g = comboGroups.value[0]; if (g && g.items[0]) comboPick(g.items[0]); }
+    document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.pc-combo')) tcOpen.value = false; if (!e.target.closest || !e.target.closest('.pj-more')) moreOpen.value = false; });
     const grpIsOpen = g => grpOpen[g.key || '_'] !== false;
     // 標案架構：同一區段標內的子標可拖曳調整順序（排序同步套用到表單範本、現場新增表單等下拉選單）
     const tDragId = ref(null), tDragOver = ref(null);
@@ -253,13 +266,18 @@ createApp({
     }
     // 移除標案：標案底下已有填寫紀錄（自主檢查、抽查、會驗、缺失）者不可刪除；沒有紀錄則連同分項工程、表單範本一併移除
     function tenderRefs(t) { const n = (arr) => arr.filter(x => x.tenderId === t.id).length; return [['自主檢查紀錄', n(d.selfChecks)], ['抽查紀錄', n(d.spotChecks)], ['會驗申請', n(d.requests)], ['缺失追蹤', n(d.defects)]].filter(r => r[1]); }
-    async function delTender(t) {
+    const rm = ref(null);
+    function delTender(t) {
+      moreOpen.value = false;
       if (!guard(canTender(t), '您沒有此區段標的標案維護權限')) return;
       const refs = tenderRefs(t); if (refs.length) return toast(`「${Q.tLabel(t)}」已有 ${refs.map(r => r[0] + ' ' + r[1] + ' 筆').join('、')}，不可移除`, true);
+      rm.value = { t, text: '', sws: d.subworks.filter(s => s.tenderId === t.id).length, tps: d.templates.filter(x => x.tenderId === t.id).length, sibs: t.parentCode ? d.tenders.filter(x => x.parentCode === t.parentCode && x.id !== t.id).length : -1 };
+    }
+    async function doRmTender() {
+      const t = rm.value && rm.value.t; if (!t || rm.value.text.trim() !== t.code) return;
       const sws = d.subworks.filter(s => s.tenderId === t.id), tps = d.templates.filter(x => x.tenderId === t.id);
-      if (!confirm(`移除標案「${t.code} ${Q.tLabel(t)}」？\n將一併移除 ${sws.length} 個分項工程、${tps.length} 張表單範本，此動作無法復原。（可再從「＋ 新增標案」重新加入）`)) return;
       for (const x of tps) await Q.del('templates', x.id); for (const x of sws) await Q.del('subworks', x.id); await Q.del('tenders', t.id);
-      swPick.value = null; await load(); toast('已移除標案');
+      rm.value = null; swPick.value = null; await load(); if (!d.tenders.some(x => x.id === selTenderId.value)) selTenderId.value = (visTenders.value[0] || {}).id || ''; toast('已移除標案');
     }
     /* ---------- 新增標案：由標案管理系統（ProjBase）挑選 ----------
        依登入部門（WORK_SECTION_ID）列出：該部門的區段標＋底下全部子標（子標不比對部門）、該部門的單一標；v5：再限縮為該身分有「區段標權限」的區段標（管理員不限） */
@@ -267,17 +285,17 @@ createApp({
     function newTender() {
       if (!guard(canAddTender.value, '您沒有區段標權限，不能新增標案')) return;
       if (!window.QMS_PROJBASE) return toast('找不到標案管理系統資料', true);
-      pick.value = { q: '', step: 'B', sel: {}, open: {} };
+      pick.value = { q: '', kw: '', step: 'B', line: '', sel: {}, open: {} };
     }
     const pickData = computed(() => {
       if (!pick.value) return { rows: [], avail: [], total: 0 };
-      const P = window.QMS_PROJBASE, dp = dept.value, secOk = c => isAdm.value || me.value.sections.includes(c), f = pick.value, q = f.q.trim().toLowerCase(), have = new Set(allTenders.value.map(t => t.code));
-      const ok = r => (!f.step || r.STEP_TYPE === f.step) && (!q || (r.PROJ_ID + ' ' + r.PROJ_NAME_C + ' ' + (r.CONT_COMP_NAME_C || '')).toLowerCase().includes(q));
+      const P = window.QMS_PROJBASE, dp = dept.value, secOk = c => isAdm.value || me.value.sections.includes(c), f = pick.value, q = f.kw.trim().toLowerCase(), have = new Set(allTenders.value.map(t => t.code));
+      const ok = r => (!f.step || r.STEP_TYPE === f.step) && (!f.line || String(r.LINE_CD || '').split(/[,，、;；\/\s　]+/).includes(f.line)) && (!q || (r.PROJ_ID + ' ' + r.PROJ_NAME_C + ' ' + (r.CONT_COMP_NAME_C || '')).toLowerCase().includes(q));
       const row = r => ({ r, have: have.has(r.PROJ_ID) });
       const kids = new Map(); P.forEach(r => { if (r.PROJ_TYPE === '子') { if (!kids.has(r.PROJ_UP)) kids.set(r.PROJ_UP, []); kids.get(r.PROJ_UP).push(r); } });
       const groups = P.filter(r => r.PROJ_TYPE === '區' && (!dp || r.WORK_SECTION_ID === dp) && secOk(r.PROJ_ID)).map(g => {
         const all = (kids.get(g.PROJ_ID) || []).sort((a, b) => a.PROJ_ID.localeCompare(b.PROJ_ID)), gHit = !q || (g.PROJ_ID + ' ' + g.PROJ_NAME_C).toLowerCase().includes(q);
-        const items = all.filter(r => (!f.step || r.STEP_TYPE === f.step) && (gHit || ok(r))).map(row);
+        const items = all.filter(r => (!f.step || r.STEP_TYPE === f.step) && (!f.line || String(r.LINE_CD || '').split(/[,，、;；\/\s　]+/).includes(f.line)) && (gHit || ok(r))).map(row);
         return { g, items, n: all.length };
       }).filter(x => x.items.length).sort((a, b) => a.g.PROJ_ID.localeCompare(b.g.PROJ_ID));
       const singles = P.filter(r => r.PROJ_TYPE === '單' && (!dp || r.WORK_SECTION_ID === dp) && secOk(r.PROJ_ID) && ok(r)).sort((a, b) => a.PROJ_ID.localeCompare(b.PROJ_ID)).map(row);
@@ -1143,7 +1161,7 @@ createApp({
       Q, d, now, loaded, page, menuOpen, toastMsg, toastNg, toast, go, tenderById, swById, tenderFilter, supervisors, reqCls, rel, openReqs, overdueReqs, openDefects, overdueDefects, weekHolds, todayAgenda, tplOf, usedCount,
       progTender, progFilter, progRows, progCount, holdTab, holdTabs, holdCount, holdList, holdByDate, selReqId, selReq, calView, sched, lockedAfter, hoursBefore, doSchedule: logged(doSchedule, '修改', '停留點會驗排定', () => ({ reqId: selReqId.value, at: sched.dt, inspector: sched.inspector })), doReject: logged(doReject, '修改', '停留點會驗退回', () => ({ reqId: selReqId.value })), doStart: logged(doStart, '新增', '停留點會驗建立抽查紀錄', () => ({ reqId: selReqId.value })), doCancel: logged(doCancel, '修改', '停留點會驗取消', () => ({ reqId: selReqId.value })),
       addCalc, calcOf, pairOpts, pairCode, srcOf, pairItems, setSrc, srcDup, showSC, showSP, itemsOf, reqText, judgeText, spotCount, defCls, defText, defTab, defList, defAct, defShow,
-      selTenderId, selTender, treeGroups, tenderRefs, delTender: logged(delTender, '刪除', '標案移除', x => ({ id: x.id, code: x.code })), tDragId, tDragOver, tDragStart, tDragEnd, tDrop, grpOpen, grpIsOpen, treeOpen, swPick, treeAll, dept, deptName, allTenders, pick, pickData, pickSel, pickAll, doPick, pickTender, pickSw, swSearch, swStatus, swPage, swPages, swPaged, swAll, swTplText, swHold, swForm, saveSw: logged(saveSw, '修改', '分項工程儲存', () => swForm.value && { id: swForm.value.id, name: swForm.value.name }), moveSw, delSw: logged(delSw, '刪除', '分項工程刪除', x => ({ id: x.id, name: x.name })), newTender, swImp, openSwImp, downloadSwSample, onSwFile, swImpOk, swImpBad, doSwImp: logged(doSwImp, '新增', '分項工程匯入', () => ({ tenderId: selTenderId.value })),
+      selTenderId, selTender, treeGroups, lineSel, lineOpts, visTenders, comboGroups, tcOpen, tcQ, moreOpen, tLineN, onLineSel, toggleCombo, comboPick, comboEnter, rm, doRmTender, tenderRefs, delTender: logged(delTender, '刪除', '標案移除', x => ({ id: x.id, code: x.code })), tDragId, tDragOver, tDragStart, tDragEnd, tDrop, grpOpen, grpIsOpen, treeOpen, swPick, treeAll, dept, deptName, allTenders, pick, pickData, pickSel, pickAll, doPick, pickTender, pickSw, swSearch, swStatus, swPage, swPages, swPaged, swAll, swTplText, swHold, swForm, saveSw: logged(saveSw, '修改', '分項工程儲存', () => swForm.value && { id: swForm.value.id, name: swForm.value.name }), moveSw, delSw: logged(delSw, '刪除', '分項工程刪除', x => ({ id: x.id, name: x.name })), newTender, swImp, openSwImp, downloadSwSample, onSwFile, swImpOk, swImpBad, doSwImp: logged(doSwImp, '新增', '分項工程匯入', () => ({ tenderId: selTenderId.value })),
       tplSw, tplUnit, tplUnits, onBulkPdf, doPdfImport, pdfStageOpts, onEditOriginal, delOriginal, unitForm, unitTplN, openUnitForm, addUnit, delUnit, swGroups, selTplId, tplTab, edit, previewOn, tplList, tplHistory, pickTpl, editUsed, editStages, isPdf, newTplForm, onNewPdf, onEditPdf, createTpl: logged(createTpl, '新增', '表單範本新增'), pdfUrl, downloadFile, wfCls, readPdf, TYPES, holdN, addItem, delItem, moveItem, onType, saveEdit: logged(saveEdit, '修改', '表單範本儲存', () => edit.value && { id: edit.value.id, code: edit.value.code, name: edit.value.name }), delTpl: logged(delTpl, '刪除', '表單範本刪除', () => edit.value && { id: edit.value.id, code: edit.value.code }), syncFromSelf, bulk, openBulk, onBulkFile, bulkOk, bulkView, doBulk: logged(doBulk, '新增', '表單範本整批匯入', () => ({ file: bulk.value && bulk.value.fileName })), downloadBulkSample, exportSubwork, stageForm, stageItemN, openStageForm, stageAdd, stageMove, stageDel, stagePreset, applyStages, STAGE_PRESETS, newTpl, exportXlsx: logged(exportXlsx, '匯出', '表單範本匯出'), dragId, dragOver, onDragStart, onDragEnd, onDrop, itemImp, openItemImp, onItemFile, itemImpForm, itemImpView, itemImpErrs, doItemImp,
       linkOpts, adminUser, swText, projOf, projOpts, projText, tendersOfProj, qf, qfOpts, qfList, qfSet, qfClear, ex, exOpts, exList, exRows, exSet, exClear, downloadRec, exSel, exSelList, exAllOn, exToggleAll, downloadBatch: logged(downloadBatch, '匯出', '批次下載', (...a) => ({ count: Array.isArray(a[0]) ? a[0].length : exList.value.length })), downloadSelected: logged(downloadSelected, '匯出', '批次下載（勾選）', () => ({ count: exSelList.value.length })), recCode,
       uq, userList, userPg, userSearch, newUser, permForm, openPerm, lookupEmp, addPerm, delPerm, aq, auditRows, auditPg, auditSearch, auditDetail, uuq, usageRows, usagePg, usageSearch, ACTS, fmtSec, fmtMin, prettyJson,
