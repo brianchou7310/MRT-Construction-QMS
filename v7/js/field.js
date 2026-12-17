@@ -321,7 +321,9 @@ createApp({
     }
 
     /* 申請停留點會驗 */
-    function canApply(it) { const a = ans(it.no); return it.hold && a.judge === 'ok' && !!a.sig && (!it.photo || a.photos.length) && ['none', 'failed'].includes(hstate(it)) && !readonly.value && !lockOf(it); }
+    // v7：工務所抽查開立的缺失單（同一張自檢表、同一停留點）尚未改善完成（複查結案）前，不能（重新）申請會驗
+    const openSpotDefects = it => d.defects.filter(x => x.scId === cur.value.id && x.scItemNo === it.no && x.source === '抽查' && x.status !== 'closed');
+    function canApply(it) { const a = ans(it.no); return it.hold && a.judge === 'ok' && !!a.sig && (!it.photo || a.photos.length) && ['none', 'failed'].includes(hstate(it)) && !readonly.value && !lockOf(it) && !openSpotDefects(it).length; }
     function openApply(it) { applyForm.value = { itemNo: it.no, dt: Q.toLocalInput(Q.atDay(1, 9, 0)), reason: '', location: cur.value.location }; }
     const applyShort = computed(() => applyForm.value ? (Q.fromLocalInput(applyForm.value.dt) - now.value) < d.params.holdAdvanceHours * Q.H : false);
     const applyHours = computed(() => applyForm.value ? Math.max(0, Math.round((Q.fromLocalInput(applyForm.value.dt) - now.value) / Q.H)) : 0);
@@ -601,9 +603,13 @@ createApp({
       const a = kind === 'self' ? ensure(it.no) : sp.value.answers[it.no];
       if (a.defectId && !it.hold) {
         const df = d.defects.find(x => x.id === a.defectId);
-        if (df && (df.status !== 'open' || df.fix || df.lastFix)) return toast(`缺失單 ${df.id} 已進入改善流程，不可撤回簽名`, true);
-        if (!confirm(`撤回簽名會一併撤銷缺失單 ${a.defectId}，確定撤回？`)) return;
-        const id = a.defectId; delete a.defectId; await Q.withdrawDefect(id, '簽名人撤回簽名，缺失單撤銷');
+        // v7：缺失單改善完成（複查結案）後可撤回簽名，重新填寫合格／不合格；結案的缺失單保留作紀錄，不撤銷
+        if (df && df.status === 'closed') { if (!confirm(`缺失單 ${df.id} 已改善完成。撤回簽名後可重新填寫合格／不合格，該缺失單維持結案紀錄，確定撤回？`)) return; delete a.defectId; }
+        else {
+          if (df && (df.status !== 'open' || df.fix || df.lastFix)) return toast(`缺失單 ${df.id} 已進入改善流程、尚未複查結案，不可撤回簽名`, true);
+          if (!confirm(`撤回簽名會一併撤銷缺失單 ${a.defectId}，確定撤回？`)) return;
+          const id = a.defectId; delete a.defectId; await Q.withdrawDefect(id, '簽名人撤回簽名，缺失單撤銷');
+        }
       } else if (!confirm('確定撤回此項簽名？撤回後可修改判定、實際檢查情形與照片，再重新簽名。')) return;
       (a.sigLog = a.sigLog || []).push({ at: Date.now(), by: me.value.name, action: '撤回簽名', sigAt: a.sig.at });
       delete a.sig; if (kind === 'self') queueSave(); else spSave(); await load(); toast('已撤回簽名，修改後請重新簽名');
@@ -796,7 +802,7 @@ createApp({
       pf, pfPreview, pfUrl, pfTpl, pfRec, pfSelf, pfSt, wfCls, pfCanLock, pfIsLocker, pfCanClose, pfCanVendor, pfCanUnfreeze, pfHint, pfDownloadBlank, pfDownloadCur, pfLock, pfCancel, wfUp, wfCert, wfVen, wfUnf, openWfUp, onWfUpFile, submitWfUp, openWfVen, onWfVenFile, submitWfVen, openWfCert, submitWfCert, openWfUnf, submitWfUnf, dlLog, leavePdf, isDirector, scList, scProgress, newForm, tenderOpts, swOpts, tplOpts, unitOpts, ut, cascade, openNew, createSc,
       cur, curTpl, stageTab, itemNo, saveMsg, docShow, linkShow, applyForm, readonly, stageList, curItem, shownItems, judged, total, stageStat, stageDone, ans, ensure, lockOf, hstate, hreq, itemEditable, itemIcon, signLocked, spItemEd,
       itemSign, needSig, openItemSign, confirmItemSign, aiBusy, aiLabel, aiCls, runAi, applyAi,
-      flush, queueSave, openSc, gotoItem, setStage, step, setJudge, addPhoto, addDemoPhoto, delPhoto, linkName, preLinked, linkedRec, linkedDone, linkedTpl, linkStatus, openLinked, createLinked, returnTo, canApply, openApply, applyShort, applyHours, submitApply, holdText, wasRejected,
+      flush, queueSave, openSc, gotoItem, setStage, step, setJudge, addPhoto, addDemoPhoto, delPhoto, linkName, preLinked, linkedRec, linkedDone, linkedTpl, linkStatus, openLinked, createLinked, returnTo, canApply, openSpotDefects, openApply, applyShort, applyHours, submitApply, holdText, wasRejected,
       summary, holdItems, holdPending, attachCodes, canSubmit, goSign, finishStage, stageTabs, firstStage, stageNext, spStageTabs, spNextStage, leaveForm,
       sp, spStage, spItemNo, spSaveMsg, spNew, spTpl, spReq, spSc, spEditable, spStageList, spCurItem, spShown, spA, spJudged, spTotal, spSummary, spStageStat, spSelfJudge, spSelfText, spCalc, spLocked, spList, spProgress, spSave, spFlush, openSpot, spGoto, spSetStage, spJudge, spPhoto, spDemoPhoto, spDelPhoto, spGoSign, leaveSpot, openSpotNew, createSpot,
       signCtx, signHash, signAgree, canvasEl, drawn, signers, signIdx, curSigner, signSummary, sDown, sMove, sUp, clearSign, applySaved, saveSig, confirmSign, cancelSign,

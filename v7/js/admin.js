@@ -270,7 +270,7 @@ createApp({
       pick.value = { q: '', step: 'B', sel: {}, open: {} };
     }
     const pickData = computed(() => {
-      if (!pick.value) return { groups: [], singles: [], total: 0 };
+      if (!pick.value) return { rows: [], avail: [], total: 0 };
       const P = window.QMS_PROJBASE, dp = dept.value, secOk = c => isAdm.value || me.value.sections.includes(c), f = pick.value, q = f.q.trim().toLowerCase(), have = new Set(allTenders.value.map(t => t.code));
       const ok = r => (!f.step || r.STEP_TYPE === f.step) && (!q || (r.PROJ_ID + ' ' + r.PROJ_NAME_C + ' ' + (r.CONT_COMP_NAME_C || '')).toLowerCase().includes(q));
       const row = r => ({ r, have: have.has(r.PROJ_ID) });
@@ -282,11 +282,13 @@ createApp({
       }).filter(x => x.items.length).sort((a, b) => a.g.PROJ_ID.localeCompare(b.g.PROJ_ID));
       const singles = P.filter(r => r.PROJ_TYPE === '單' && (!dp || r.WORK_SECTION_ID === dp) && secOk(r.PROJ_ID) && ok(r)).sort((a, b) => a.PROJ_ID.localeCompare(b.PROJ_ID)).map(row);
       const LIM = 300; let n = 0; const cut = arr => arr.filter(() => ++n <= LIM);
-      groups.forEach(x => { x.items = cut(x.items); }); const s2 = cut(singles);
-      return { groups: groups.filter(x => x.items.length), singles: s2, total: groups.reduce((a, x) => a + x.items.length, 0) + singles.length, more: n > LIM };
+      // 區段標只是分類，不能被加入；清單只列子標（註明所屬區段標）與單一標
+      const total = groups.reduce((a, x) => a + x.items.length, 0) + singles.length;
+      const rows = cut([...groups.flatMap(x => x.items.map(i => ({ ...i, up: x.g.PROJ_ID }))), ...singles.map(i => ({ ...i, up: '' }))]);
+      return { rows, avail: rows.filter(i => !i.have), total, more: n > LIM };
     });
     const pickSel = computed(() => pick.value ? Object.keys(pick.value.sel).filter(k => pick.value.sel[k]) : []);
-    function pickGroupAll(x, on) { x.items.filter(i => !i.have).forEach(i => { pick.value.sel[i.r.PROJ_ID] = on; }); }
+    function pickAll(on) { pickData.value.avail.forEach(i => { pick.value.sel[i.r.PROJ_ID] = on; }); }
     async function doPick() {
       const P = window.QMS_PROJBASE, by = new Map(P.map(r => [r.PROJ_ID, r])), codes = pickSel.value.filter(c => by.get(c) && (isAdm.value || me.value.sections.includes(by.get(c).PROJ_UP || c))); if (!canAddTender.value) return toast('您沒有區段標權限，不能新增標案', true); if (!codes.length) return toast('請勾選要加入的標案', true);
       const have = new Set(allTenders.value.map(t => t.code)), add = codes.filter(c => !have.has(c)).map(c => { const r = by.get(c); return Q.tenderFromProj(r, r.PROJ_UP ? by.get(r.PROJ_UP) : null); });
@@ -368,13 +370,13 @@ createApp({
       try {
         if (f.batch) {
           if (!guard(canNewTpl.value, '您沒有此標案的表單範本維護權限')) return;
-          const list = draftsOfSw.value.slice(); for (const t of list) await Q.reviewTemplate(t.id, '送審', who, note);
-          reviewForm.value = null; await load(); const cur = edit.value && d.templates.find(x => x.id === edit.value.id); if (cur) pickTpl(cur); return toast(`已送審 ${list.length} 張表單，等待工務所審核`);
+          const list = draftsOfSw.value.slice(); let notice = ''; for (const t of list) { const r = await Q.reviewTemplate(t.id, '送審', who, note); notice = (r.reviewLog[r.reviewLog.length - 1] || {}).notice || notice; }
+          reviewForm.value = null; await load(); const cur = edit.value && d.templates.find(x => x.id === edit.value.id); if (cur) pickTpl(cur); return toast(`已送審 ${list.length} 張表單，等待工務所審核${notice ? '；' + notice : ''}`);
         }
         const t = edit.value;
         if (f.act === '送審') { if (!guard(canEditTpl.value, '您沒有此標案的表單範本維護權限')) return; if (!(await writeEdit())) return; }
         else if (!guard(canReviewTpl.value, '您沒有此標案的表單範本審核權限')) return;
-        const r = await Q.reviewTemplate(t.id, f.act, who, note); reviewForm.value = null; await load(); pickTpl(d.templates.find(x => x.id === r.id) || r); toast(REVIEW_MSG[f.act]);
+        const r = await Q.reviewTemplate(t.id, f.act, who, note); reviewForm.value = null; await load(); pickTpl(d.templates.find(x => x.id === r.id) || r); toast(REVIEW_MSG[f.act] + (f.act === '送審' ? '；' + ((r.reviewLog[r.reviewLog.length - 1] || {}).notice || '') : ''));
       } catch (e) { toast(e.message, true); }
     }
 
@@ -1087,8 +1089,14 @@ createApp({
       try { toast('產生 PDF 中…'); FormPDF.save(await recPdf(kind, r), recFile(kind, r)); toast('已下載 ' + recFile(kind, r)); }
       catch (e) { console.error(e); toast('PDF 產生失敗：' + e.message, true); }
     }
-    async function downloadBatch() {
-      const list = exList.value; if (!list.length) return toast('沒有符合條件的表單', true); if (ex.busy) return;
+    // 多筆勾選下載：勾選狀態以「類別＋紀錄編號」為鍵，換篩選條件後仍保留，但只下載目前查詢結果內有勾選的
+    const exSel = reactive({});
+    const exSelList = computed(() => exList.value.filter(x => exSel[x.kind + x.r.id]));
+    const exAllOn = computed(() => exList.value.length > 0 && exList.value.every(x => exSel[x.kind + x.r.id]));
+    function exToggleAll(on) { exList.value.forEach(x => { exSel[x.kind + x.r.id] = on; }); }
+    async function downloadSelected() { return downloadBatch(exSelList.value.slice()); }
+    async function downloadBatch(listArg) {
+      const list = Array.isArray(listArg) ? listArg : exList.value; if (!list.length) return toast('沒有符合條件的表單', true); if (ex.busy) return;
       const zip = new JSZip(), stamp = new Date(), pad = n => String(n).padStart(2, '0');
       const idx = [['類別', '紀錄編號', '區段標／單一標', '標號', '分項工程', '單元', '表號', '表單名稱', '版本', '日期', '填寫方式', '狀態', '檔案']];
       try {
@@ -1102,7 +1110,7 @@ createApp({
         const ws = XLSX.utils.aoa_to_sheet(idx); ws['!cols'] = [12, 22, 12, 8, 22, 8, 8, 30, 6, 11, 12, 8, 50].map(w => ({ wch: w }));
         const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '下載清單'); zip.file('下載清單.xlsx', XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
         const blob = await zip.generateAsync({ type: 'blob' });
-        FormPDF.save(blob, `表單批次下載_${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}-${pad(stamp.getHours())}${pad(stamp.getMinutes())}.zip`);
+        FormPDF.save(blob, `${Array.isArray(listArg) ? '表單勾選下載' : '表單批次下載'}_${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}-${pad(stamp.getHours())}${pad(stamp.getMinutes())}.zip`);
         toast(`已下載 ${list.length} 筆表單（ZIP）`);
       } catch (e) { console.error(e); toast('批次下載失敗：' + e.message, true); }
       finally { ex.busy = ''; }
@@ -1135,9 +1143,9 @@ createApp({
       Q, d, now, loaded, page, menuOpen, toastMsg, toastNg, toast, go, tenderById, swById, tenderFilter, supervisors, reqCls, rel, openReqs, overdueReqs, openDefects, overdueDefects, weekHolds, todayAgenda, tplOf, usedCount,
       progTender, progFilter, progRows, progCount, holdTab, holdTabs, holdCount, holdList, holdByDate, selReqId, selReq, calView, sched, lockedAfter, hoursBefore, doSchedule: logged(doSchedule, '修改', '停留點會驗排定', () => ({ reqId: selReqId.value, at: sched.dt, inspector: sched.inspector })), doReject: logged(doReject, '修改', '停留點會驗退回', () => ({ reqId: selReqId.value })), doStart: logged(doStart, '新增', '停留點會驗建立抽查紀錄', () => ({ reqId: selReqId.value })), doCancel: logged(doCancel, '修改', '停留點會驗取消', () => ({ reqId: selReqId.value })),
       addCalc, calcOf, pairOpts, pairCode, srcOf, pairItems, setSrc, srcDup, showSC, showSP, itemsOf, reqText, judgeText, spotCount, defCls, defText, defTab, defList, defAct, defShow,
-      selTenderId, selTender, treeGroups, tenderRefs, delTender: logged(delTender, '刪除', '標案移除', x => ({ id: x.id, code: x.code })), tDragId, tDragOver, tDragStart, tDragEnd, tDrop, grpOpen, grpIsOpen, treeOpen, swPick, treeAll, dept, deptName, allTenders, pick, pickData, pickSel, pickGroupAll, doPick, pickTender, pickSw, swSearch, swStatus, swPage, swPages, swPaged, swAll, swTplText, swHold, swForm, saveSw: logged(saveSw, '修改', '分項工程儲存', () => swForm.value && { id: swForm.value.id, name: swForm.value.name }), moveSw, delSw: logged(delSw, '刪除', '分項工程刪除', x => ({ id: x.id, name: x.name })), newTender, swImp, openSwImp, downloadSwSample, onSwFile, swImpOk, swImpBad, doSwImp: logged(doSwImp, '新增', '分項工程匯入', () => ({ tenderId: selTenderId.value })),
+      selTenderId, selTender, treeGroups, tenderRefs, delTender: logged(delTender, '刪除', '標案移除', x => ({ id: x.id, code: x.code })), tDragId, tDragOver, tDragStart, tDragEnd, tDrop, grpOpen, grpIsOpen, treeOpen, swPick, treeAll, dept, deptName, allTenders, pick, pickData, pickSel, pickAll, doPick, pickTender, pickSw, swSearch, swStatus, swPage, swPages, swPaged, swAll, swTplText, swHold, swForm, saveSw: logged(saveSw, '修改', '分項工程儲存', () => swForm.value && { id: swForm.value.id, name: swForm.value.name }), moveSw, delSw: logged(delSw, '刪除', '分項工程刪除', x => ({ id: x.id, name: x.name })), newTender, swImp, openSwImp, downloadSwSample, onSwFile, swImpOk, swImpBad, doSwImp: logged(doSwImp, '新增', '分項工程匯入', () => ({ tenderId: selTenderId.value })),
       tplSw, tplUnit, tplUnits, onBulkPdf, doPdfImport, pdfStageOpts, onEditOriginal, delOriginal, unitForm, unitTplN, openUnitForm, addUnit, delUnit, swGroups, selTplId, tplTab, edit, previewOn, tplList, tplHistory, pickTpl, editUsed, editStages, isPdf, newTplForm, onNewPdf, onEditPdf, createTpl: logged(createTpl, '新增', '表單範本新增'), pdfUrl, downloadFile, wfCls, readPdf, TYPES, holdN, addItem, delItem, moveItem, onType, saveEdit: logged(saveEdit, '修改', '表單範本儲存', () => edit.value && { id: edit.value.id, code: edit.value.code, name: edit.value.name }), delTpl: logged(delTpl, '刪除', '表單範本刪除', () => edit.value && { id: edit.value.id, code: edit.value.code }), syncFromSelf, bulk, openBulk, onBulkFile, bulkOk, bulkView, doBulk: logged(doBulk, '新增', '表單範本整批匯入', () => ({ file: bulk.value && bulk.value.fileName })), downloadBulkSample, exportSubwork, stageForm, stageItemN, openStageForm, stageAdd, stageMove, stageDel, stagePreset, applyStages, STAGE_PRESETS, newTpl, exportXlsx: logged(exportXlsx, '匯出', '表單範本匯出'), dragId, dragOver, onDragStart, onDragEnd, onDrop, itemImp, openItemImp, onItemFile, itemImpForm, itemImpView, itemImpErrs, doItemImp,
-      linkOpts, adminUser, swText, projOf, projOpts, projText, tendersOfProj, qf, qfOpts, qfList, qfSet, qfClear, ex, exOpts, exList, exRows, exSet, exClear, downloadRec, downloadBatch: logged(downloadBatch, '匯出', '批次下載', () => ({ count: exList.value.length })), recCode,
+      linkOpts, adminUser, swText, projOf, projOpts, projText, tendersOfProj, qf, qfOpts, qfList, qfSet, qfClear, ex, exOpts, exList, exRows, exSet, exClear, downloadRec, exSel, exSelList, exAllOn, exToggleAll, downloadBatch: logged(downloadBatch, '匯出', '批次下載', (...a) => ({ count: Array.isArray(a[0]) ? a[0].length : exList.value.length })), downloadSelected: logged(downloadSelected, '匯出', '批次下載（勾選）', () => ({ count: exSelList.value.length })), recCode,
       uq, userList, userPg, userSearch, newUser, permForm, openPerm, lookupEmp, addPerm, delPerm, aq, auditRows, auditPg, auditSearch, auditDetail, uuq, usageRows, usagePg, usageSearch, ACTS, fmtSec, fmtMin, prettyJson,
       me, isAdm, isVendor, isBureau, canTender, canSubwork, canTplEdit, canTplReview, canAddTender, canDoc, idNote, setAdminId, tm, tmNoOpts, openTm, tmQuery, tmPickable, tmSelected, tmAll, doTmImport: logged(doTmImport, '新增', 'TM系統參考文件帶入', () => ({ no: tm.value.no || '*', count: tmSelected.value.length, codes: tmSelected.value.map(r => r.code) })),
       liveTpls, rvOf, rvText, rvCls, tplLog, tplEditable, canEditTpl, canReviewTpl, canNewTpl, tplNote, reviewForm, openReview, openSubmitAll, draftsOfSw, doReview: logged(doReview, '修改', '表單範本審查', () => reviewForm.value && { act: reviewForm.value.act, id: edit.value && edit.value.id, code: edit.value && edit.value.code, batch: reviewForm.value.batch }),

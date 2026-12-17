@@ -160,14 +160,14 @@
     <span class="row" style="gap:4px"><span class="small muted">日期</span><input type="date" v-model="ex.from" style="width:auto"><span class="small muted">～</span><input type="date" v-model="ex.to" style="width:auto"></span>
     <a class="small" v-if="ex.proj||ex.tender||ex.sw||ex.unit||ex.kind||ex.tpl||ex.status||ex.from||ex.to" @click="exClear">清除條件</a>
     <span class="grow"></span><span class="muted small">共 {{ exList.length }} 筆<template v-if="exList.length!==exRows.length"> ／ {{ exRows.length }}</template></span>
-    <button class="btn primary" :disabled="!exList.length || !!ex.busy" @click="downloadBatch">{{ ex.busy ? '產生中 ' + ex.busy : '⬇ 批次下載（' + exList.length + ' 筆，ZIP）' }}</button>
+    <button class="btn" :disabled="!exSelList.length || !!ex.busy" @click="downloadSelected">⬇ 下載勾選（{{ exSelList.length }} 筆，ZIP）</button>
+    <button class="btn primary" :disabled="!exList.length || !!ex.busy" @click="downloadBatch()">{{ ex.busy ? '產生中 ' + ex.busy : '⬇ 批次下載（' + exList.length + ' 筆，ZIP）' }}</button>
   </div></div>
-  <div class="card tbl-scroll"><table class="table"><thead><tr><th>類別</th><th>紀錄編號</th><th>表單</th><th>區段標</th><th>標號</th><th>分項工程</th><th>單元</th><th>日期</th><th>狀態</th><th></th></tr></thead><tbody>
-    <tr v-for="x in exList" :key="x.kind+x.r.id"><td class="nowrap"><span class="chip" :class="x.kind==='self'?'blue':'warn'">{{ x.kind==='self'?'自主檢查表':'抽查紀錄表' }}</span></td><td class="nowrap">{{ x.r.id }}</td>
+  <div class="card tbl-scroll"><table class="table"><thead><tr><th style="width:36px"><input type="checkbox" :checked="exAllOn" @change="exToggleAll($event.target.checked)" title="全選／取消本次查詢結果"></th><th>類別</th><th>紀錄編號</th><th>表單</th><th>區段標</th><th>標號</th><th>分項工程</th><th>單元</th><th>日期</th><th>狀態</th></tr></thead><tbody>
+    <tr v-for="x in exList" :key="x.kind+x.r.id"><td><input type="checkbox" :checked="!!exSel[x.kind+x.r.id]" @change="exSel[x.kind+x.r.id]=$event.target.checked"></td><td class="nowrap"><span class="chip" :class="x.kind==='self'?'blue':'warn'">{{ x.kind==='self'?'自主檢查表':'抽查紀錄表' }}</span></td><td class="nowrap">{{ x.r.id }}</td>
       <td>{{ x.kind==='self' ? '表'+recCode(x.r)+' ' : '' }}{{ x.r.templateName }} <span class="chip">v{{ x.r.templateVer }}</span> <span class="chip warn" v-if="x.r.fillMode==='pdf'">PDF</span><span class="chip warn" v-if="x.kind==='spot' && x.r.kind==='hold'">★停留點</span></td>
       <td class="nowrap">{{ projOf(x.r) }}</td><td class="nowrap">{{ x.r.tenderCode }}</td><td>{{ x.r.subworkName }}</td><td class="nowrap">{{ x.r.unit || '—' }}</td><td class="nowrap">{{ Q.fmtD(x.date) }}</td>
-      <td><span class="chip" v-if="x.r.voided">已作廢</span><span class="chip" v-else :class="x.r.status==='signed'?'ok':'warn'">{{ x.r.status==='signed'?'已簽認':'填寫中' }}</span></td>
-      <td class="nowrap"><button class="btn sm" @click="downloadRec(x.kind, x.r)">⬇ PDF</button></td></tr>
+      <td><span class="chip" v-if="x.r.voided">已作廢</span><span class="chip" v-else :class="x.r.status==='signed'?'ok':'warn'">{{ x.r.status==='signed'?'已簽認':'填寫中' }}</span></td></tr>
     <tr v-if="!exList.length"><td colspan="10" class="muted">沒有符合條件的表單</td></tr>
   </tbody></table></div>
 </template>
@@ -182,25 +182,16 @@
 
 <!-- 新增標案：由標案管理系統挑選 -->
 <div class="modal-bg" v-if="pick" @click.self="pick=null"><div class="modal wide"><h3>新增標案（{{ me.name }}<template v-if="dept">・{{ dept }}</template>）</h3>
-  <div class="muted small mb">資料來源：標案管理系統。列出{{ isAdm ? '全部' : '您有區段標權限（' + me.sections.join('、') + '）' }}的區段標及其底下全部子標，以及{{ isAdm ? '全部' : '您有權限' }}的單一標；勾選子標或單一標加入查驗系統。</div>
+  <div class="muted small mb">資料來源：標案管理系統。列出{{ isAdm ? '全部' : '您有區段標權限（' + me.sections.join('、') + '）' }}的區段標底下全部子標，以及{{ isAdm ? '全部' : '您有權限' }}的單一標（不列區段標本身）；勾選子標或單一標加入查驗系統。</div>
   <div class="row wrap mb" style="gap:8px"><input type="search" v-model="pick.q" placeholder="搜尋標號、名稱、承包商" style="max-width:260px">
     <select v-model="pick.step" style="width:auto"><option value="">全部階段</option><option v-for="(v,k) in Q.STEP_TEXT" :key="k" :value="k">{{ v }}</option></select>
-    <span class="grow"></span><span class="muted small">符合 {{ pickData.total }} 筆<template v-if="pickData.more">（僅顯示前 300 筆，請輸入條件縮小範圍）</template></span></div>
+    <a class="small nowrap" v-if="pickData.avail.length" @click="pickAll(!pickData.avail.every(i=>pick.sel[i.r.PROJ_ID]))">全選／取消</a><span class="grow"></span><span class="muted small">符合 {{ pickData.total }} 筆<template v-if="pickData.more">（僅顯示前 300 筆，請輸入條件縮小範圍）</template></span></div>
   <div class="pick-list">
-    <div v-if="!pickData.groups.length && !pickData.singles.length" class="muted" style="padding:12px">沒有符合條件的標案</div>
-    <template v-for="x in pickData.groups" :key="x.g.PROJ_ID">
-      <div class="pk-grp"><a @click="pick.open[x.g.PROJ_ID] = pick.open[x.g.PROJ_ID]===false"><i class="tw">{{ pick.open[x.g.PROJ_ID]===false ? '▸' : '▾' }}</i><b>{{ x.g.PROJ_ID }}</b> {{ x.g.PROJ_NAME_C }}</a>
-        <span class="muted small nowrap">{{ Q.STEP_TEXT[x.g.STEP_TYPE] || '—' }}・子標 {{ x.n }}</span><a class="small nowrap" v-if="x.items.some(i=>!i.have)" @click="pickGroupAll(x, !x.items.filter(i=>!i.have).every(i=>pick.sel[i.r.PROJ_ID]))">全選／取消</a></div>
-      <template v-if="pick.open[x.g.PROJ_ID]!==false"><label class="pk-row sub" v-for="i in x.items" :key="i.r.PROJ_ID" :class="{dis: i.have}">
-        <input type="checkbox" :disabled="i.have" :checked="i.have || pick.sel[i.r.PROJ_ID]" @change="pick.sel[i.r.PROJ_ID]=$event.target.checked">
-        <b class="nowrap">{{ i.r.PROJ_ID }}</b><span class="grow">{{ i.r.PROJ_NAME_C }}<span class="muted small">　{{ i.r.CONT_COMP_NAME_C || '' }}・{{ i.r.WORK_SECTION_NAME }}</span></span>
-        <span class="chip" :class="i.r.STEP_TYPE==='B'?'ok':''">{{ Q.STEP_TEXT[i.r.STEP_TYPE] || '—' }}</span><span class="chip blue" v-if="i.have">已加入</span></label></template>
-    </template>
-    <template v-if="pickData.singles.length"><div class="pk-grp"><b>單一標</b><span class="muted small">{{ pickData.singles.length }} 筆</span></div>
-      <label class="pk-row sub" v-for="i in pickData.singles" :key="i.r.PROJ_ID" :class="{dis: i.have}">
-        <input type="checkbox" :disabled="i.have" :checked="i.have || pick.sel[i.r.PROJ_ID]" @change="pick.sel[i.r.PROJ_ID]=$event.target.checked">
-        <b class="nowrap">{{ i.r.PROJ_ID }}</b><span class="grow">{{ i.r.PROJ_NAME_C }}<span class="muted small">　{{ i.r.CONT_COMP_NAME_C || '' }}・{{ i.r.WORK_SECTION_NAME }}</span></span>
-        <span class="chip" :class="i.r.STEP_TYPE==='B'?'ok':''">{{ Q.STEP_TEXT[i.r.STEP_TYPE] || '—' }}</span><span class="chip blue" v-if="i.have">已加入</span></label></template>
+    <div v-if="!pickData.rows.length" class="muted" style="padding:12px">沒有符合條件的標案</div>
+    <label class="pk-row sub" v-for="i in pickData.rows" :key="i.r.PROJ_ID" :class="{dis: i.have}">
+      <input type="checkbox" :disabled="i.have" :checked="i.have || pick.sel[i.r.PROJ_ID]" @change="pick.sel[i.r.PROJ_ID]=$event.target.checked">
+      <b class="nowrap">{{ i.r.PROJ_ID }}</b><span class="grow">{{ i.r.PROJ_NAME_C }}<span class="muted small">　{{ i.r.CONT_COMP_NAME_C || '' }}・{{ i.r.WORK_SECTION_NAME }}<template v-if="i.up">・所屬區段標 {{ i.up }}</template></span></span>
+      <span class="chip">{{ i.r.PROJ_TYPE==='單' ? '單一標' : '子標' }}</span><span class="chip" :class="i.r.STEP_TYPE==='B'?'ok':''">{{ Q.STEP_TEXT[i.r.STEP_TYPE] || '—' }}</span><span class="chip blue" v-if="i.have">已加入</span></label>
   </div>
   <div class="foot"><span class="grow muted small">已勾選 {{ pickSel.length }} 筆</span><button class="btn" @click="pick=null">取消</button><button class="btn primary" :disabled="!pickSel.length" @click="doPick">加入 {{ pickSel.length || '' }} 個標案</button></div></div></div>
 <!-- 缺失複查 -->
@@ -220,15 +211,14 @@
 
 <!-- ================= 標案與分項工程 ================= -->
 <template v-if="page==='projects'">
-  <div class="pj-switch">
-    <template v-for="g in treeGroups" :key="g.key || '_'">
+  <div class="pj-bar"><div class="pj-switch">
+    <div class="pj-group" v-for="g in treeGroups" :key="g.key || '_'">
       <span class="pj-grp" :title="g.name">{{ g.key ? g.code + ' 區段標' : '單一標' }}</span>
-      <button class="pj-chip tdrag" v-for="t in g.items" :key="t.id" :class="{on: selTenderId===t.id, dragging: tDragId===t.id, over: tDragOver===t.id && tDragId!==t.id}" :aria-pressed="selTenderId===t.id" :draggable="canTender(t)" @dragstart="tDragStart($event,t)" @dragend="tDragEnd" @dragover.prevent="tDragOver=t.id" @dragleave="tDragOver===t.id && (tDragOver=null)" @drop.prevent="tDrop(t)" @click="pickTender(t)" :title="Q.tLabel(t) + '（可拖曳調整順序）'"><b>{{ t.code }}</b><span class="nm">{{ t.name }}</span><span class="muted small nowrap">{{ d.subworks.filter(s=>s.tenderId===t.id).length }} 項</span></button>
-    </template>
+      <div class="pj-chips"><button class="pj-chip tdrag" v-for="t in g.items" :key="t.id" :class="{on: selTenderId===t.id, dragging: tDragId===t.id, over: tDragOver===t.id && tDragId!==t.id}" :aria-pressed="selTenderId===t.id" :draggable="canTender(t)" @dragstart="tDragStart($event,t)" @dragend="tDragEnd" @dragover.prevent="tDragOver=t.id" @dragleave="tDragOver===t.id && (tDragOver=null)" @drop.prevent="tDrop(t)" @click="pickTender(t)" :title="Q.tLabel(t) + '（可拖曳調整順序）'"><b>{{ t.code }}</b><span class="nm">{{ t.name }}</span><span class="muted small nowrap">{{ d.subworks.filter(s=>s.tenderId===t.id).length }} 項</span></button></div>
+    </div>
     <span class="muted small" v-if="!d.tenders.length">{{ me.name }}目前沒有可見的標案。{{ canAddTender ? '請按「＋ 新增標案」從標案管理系統挑選。' : '' }}</span>
-    <span class="grow"></span>
-    <button class="btn" @click="newTender" :disabled="!canAddTender" :title="canAddTender ? '' : '需有區段標權限才能新增標案'">＋ 新增標案</button>
   </div>
+  <button class="btn nowrap" @click="newTender" :disabled="!canAddTender" :title="canAddTender ? '' : '需有區段標權限才能新增標案'">＋ 新增標案</button></div>
   <div class="panel split-main" v-if="selTender.id">
     <section class="pane">
       <h2 class="pane-title">{{ selTender.name }} <span class="chip" :class="selTender.step==='B'?'ok':''">{{ selTender.status }}</span></h2>
@@ -339,7 +329,7 @@
       </fieldset>
       <template v-if="tplTab==='ver'"><table class="table"><thead><tr><th>版本</th><th>狀態</th><th>審查狀態</th><th>項目數</th><th>使用紀錄</th></tr></thead><tbody><tr v-for="t in tplHistory" :key="t.id"><td>v{{ t.version }}</td><td><span class="chip" :class="t.status==='published'?'ok':''">{{ t.status==='published'?'最新版':'已被取代' }}</span></td><td><span class="chip" :class="rvCls(t)">{{ rvText(t) }}</span></td><td>{{ t.items.length }}</td><td>{{ usedCount(t) }} 張</td></tr></tbody></table>
         <h4 class="mt mb">審查紀錄</h4>
-        <table class="table"><thead><tr><th>時間</th><th>版本</th><th>動作</th><th>人員</th><th>說明</th></tr></thead><tbody><tr v-if="!tplLog.length"><td colspan="5" class="muted">尚無審查紀錄</td></tr><tr v-for="(l,i) in tplLog" :key="i"><td class="nowrap">{{ Q.fmtFull(l.at) }}</td><td>{{ l.ver ? 'v'+l.ver : '' }}</td><td><span class="chip" :class="l.act==='核定'?'ok':l.act==='退回'?'ng':l.act==='解除鎖定'?'warn':'blue'">{{ l.act }}</span></td><td>{{ l.by }}</td><td>{{ l.note || '—' }}</td></tr></tbody></table></template>
+        <table class="table"><thead><tr><th>時間</th><th>版本</th><th>動作</th><th>人員</th><th>說明</th></tr></thead><tbody><tr v-if="!tplLog.length"><td colspan="5" class="muted">尚無審查紀錄</td></tr><tr v-for="(l,i) in tplLog" :key="i"><td class="nowrap">{{ Q.fmtFull(l.at) }}</td><td>{{ l.ver ? 'v'+l.ver : '' }}</td><td><span class="chip" :class="l.act==='核定'?'ok':l.act==='退回'?'ng':l.act==='解除鎖定'?'warn':'blue'">{{ l.act }}</span></td><td>{{ l.by }}</td><td>{{ l.note || '—' }}<div class="small muted" v-if="l.notice">✉ {{ l.notice }}</div></td></tr></tbody></table></template>
     </div>
     <div class="card muted" v-else>請從左側選擇或新增範本</div>
   </div>

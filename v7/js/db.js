@@ -632,6 +632,8 @@
 
   async function applyHold(scId, itemNo, { scheduledAt, reason, location, applicant }) {
     const sc = await get('selfChecks', scId), tpl = await get('templates', sc.templateId), it = tpl.items.find(i => i.no === itemNo), p = await getParams();
+    const open = (await all('defects')).filter(x => x.scId === scId && x.scItemNo === itemNo && x.source === '抽查' && x.status !== 'closed');
+    if (open.length) throw new Error(`工務所抽查開立的缺失單（${open.map(x => x.id).join('、')}）尚未改善完成，須待複查結案後才能申請會驗`);
     const sups = (await all('users')).filter(u => /工務所/.test(u.role));
     const now = Date.now(), short = (scheduledAt - now) < p.holdAdvanceHours * H;
     if (short && !(reason || '').trim()) throw new Error(`距預定會驗不足 ${p.holdAdvanceHours} 小時，請填寫原因`);
@@ -879,10 +881,15 @@
     return put('templates', tpl);
   }
   // 審查動作：送審（draft→submitted）、退回（submitted→draft，須填原因）、核定（submitted→locked）、解除鎖定（locked→新版 draft，須填原因）；回傳異動後的範本（解除鎖定回傳新版）
+  // v7：範本送審後寄 Email 給標案工務所所有同仁（模擬；正式版寫入系統通知佇列，SMTP 部署後才實際寄出）
+  async function submitNotice(t) {
+    const to = (await all('users')).filter(u => /^捷運局工務所/.test(u.role)).map(u => u.name);
+    return to.length ? `已發送 Email 通知標案工務所同仁 ${to.length} 位（${to.join('、')}）` : '尚未設定工務所人員帳號，送審通知未發送';
+  }
   async function reviewTemplate(id, act, by, note) {
     const t = await get('templates', id); if (!t) throw new Error('找不到表單範本');
     const st = reviewOf(t), txt = (note || '').trim(), log = { at: Date.now(), act, by: by || '', note: txt, ver: t.version };
-    if (act === '送審') { if (st !== 'draft') throw new Error('只有「編輯中」的範本可以送審'); t.review = 'submitted'; }
+    if (act === '送審') { if (st !== 'draft') throw new Error('只有「編輯中」的範本可以送審'); t.review = 'submitted'; log.notice = await submitNotice(t); }
     else if (act === '退回') { if (st !== 'submitted') throw new Error('只有「送審中」的範本可以退回'); if (!txt) throw new Error('請填寫退回原因'); t.review = 'draft'; }
     else if (act === '核定') { if (st !== 'submitted') throw new Error('只有「送審中」的範本可以核定'); t.review = 'locked'; }
     else if (act === '解除鎖定') {

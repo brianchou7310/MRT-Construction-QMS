@@ -154,8 +154,11 @@ fieldset.plain-fs:disabled input, fieldset.plain-fs:disabled select, fieldset.pl
 .side-info { border-left: 1px solid var(--cell-in); }
 .pane-title { font-size: 1.25rem; margin-bottom: 16px; }
 /* 子標切換列 */
-.pj-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
-.pj-grp { color: var(--gray); font-size: .875rem; margin: 0 4px 0 8px; } .pj-grp:first-child { margin-left: 0; }
+.pj-bar { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.pj-switch { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pj-group { display: flex; align-items: flex-start; gap: 8px; }
+.pj-chips { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.pj-grp { flex: none; color: var(--gray); font-size: .875rem; padding: 7px 4px 0 0; white-space: nowrap; }
 .pj-chip { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 360px; padding: 6px 12px; background: #fff; border: 1px solid var(--cell-in); border-radius: 4px; cursor: pointer; }
 .pj-chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pj-chip.on { border-color: var(--navy); background: var(--primary-l); box-shadow: inset 0 -3px 0 var(--navy); }
@@ -182,7 +185,7 @@ fieldset.plain-fs:disabled input, fieldset.plain-fs:disabled select, fieldset.pl
 .tpl-layout > .tpl-edit, .tpl-layout > .card { border: 0; border-left: 1px solid var(--cell-in); border-radius: 0; margin: 0; min-width: 0; align-self: stretch; }
 @media (max-width: 1280px) { .split-main { grid-template-columns: minmax(0, 1fr); } .side-info { border-left: 0; border-top: 1px solid var(--cell-in); } }
 @media (max-width: 1100px) { .tpl-layout > .tpl-edit, .tpl-layout > .card { border-left: 0; border-top: 1px solid var(--cell-in); } }
-@media (max-width: 800px) { .pj-chip { max-width: 100%; } .params > div:first-child > div { grid-template-columns: 1fr; gap: 4px; } }
+@media (max-width: 800px) { .pj-bar { flex-direction: column; align-items: stretch; } .pj-group { flex-direction: column; gap: 4px; } .pj-grp { padding: 0; } .pj-chip { max-width: 100%; } .params > div:first-child > div { grid-template-columns: 1fr; gap: 4px; } }
 .split-main > .pane:only-child { grid-column: 1 / -1; }
 
 /* 表單範本編輯區頁首：標題＋主要動作／狀態／屬性列／頁籤＋工具 */

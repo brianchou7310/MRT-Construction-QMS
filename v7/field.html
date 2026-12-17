@@ -202,10 +202,11 @@
             <div class="holdbox" v-if="it.hold"><div class="row"><b>☆ 檢驗停留點</b><span class="grow"></span><span class="chip" :class="hstate(it)==='passed'?'ok':hstate(it)==='failed'?'ng':hstate(it)==='none'?'warn':'blue'">{{ holdText(it) }}</span></div>
               <div class="small" style="color:var(--ng)" v-if="wasRejected(it)">上次申請 {{ wasRejected(it).id }} 已於 {{ Q.fmtDT(wasRejected(it).rejectedAt || wasRejected(it).notices[wasRejected(it).notices.length-1].at) }} 被退回。原因：{{ wasRejected(it).rejectReason || '—' }}。請修正後重新申請。</div>
               <div class="small" v-if="hstate(it)==='none'">判定 ○{{ it.photo ? ' 並拍照' : '' }}後，可申請監造會驗；合格放行前，第 {{ it.no+1 }} 項起鎖定。</div>
-              <div class="small" v-if="hstate(it)==='failed'">工務所會驗判定不合格，已建立缺失追蹤（來源：抽查）。改善後可直接重新申請會驗；會驗合格時該缺失自動結案。</div>
+              <div class="small" v-if="hstate(it)==='failed'">工務所會驗判定不合格，已建立缺失追蹤（來源：抽查）。缺失單改善並經複查結案後，才能重新申請會驗。</div>
               <div class="small" style="color:var(--ng)" v-if="hstate(it)==='none' && ans(it.no).judge==='ng'">本停留點判定缺失，已建立缺失追蹤 {{ ans(it.no).defectId || '' }}。改善後請重新判定 ○（缺失即結案）並申請會驗。</div>
               <div class="small" v-if="['applied','scheduled'].includes(hstate(it)) && hreq(it)">申請編號 {{ hreq(it).id }}｜預定 {{ Q.fmtDT(hreq(it).scheduledAt) }}<template v-if="hreq(it).status==='pending'">｜監造回覆期限 {{ rel(hreq(it).replyDue).text }}</template></div>
               <div class="small" v-if="hstate(it)==='passed' && hreq(it)">已合格放行 {{ Q.fmtDT(hreq(it).notices[hreq(it).notices.length-1].at) }}</div>
+              <div class="small" style="color:var(--ng)" v-if="openSpotDefects(it).length">工務所抽查開立的缺失單（{{ openSpotDefects(it).map(x=>x.id).join('、') }}）尚未改善完成，須待複查結案後才能申請會驗。</div>
               <button class="btn amber block mt" v-if="canApply(it)" @click="openApply(it)">申請會驗（Email 通知監造）</button></div>
           </template>
         </div>
