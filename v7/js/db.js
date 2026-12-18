@@ -244,8 +244,8 @@
   // 線別（捷運局公用 API /API/PUB/EM/DortsLines）：代碼 → 名稱；順序比照 LINE_SQNC（其餘依代碼）
   const LINE_NAMES = { E: '萬大線第一期', 2: '信義東延段', 3: '環狀線南環及北環', 5: '萬大線第二期', Q: '環狀線第一階段', S: '民生汐止線', J: '台中烏日文心北屯線', G: '松山線', Z: '代辦工程', X: '重置工程', 1: '土城線延伸頂埔段', 4: '環狀線東環', A: '桃園國際機場線', B: '內湖線', C: '中和線', D: '土城線', F: '桃園捷運', H: '新店線', I: '南北線', K: '新莊線', L: '蘆洲線', M: '木柵線', N: '南港線', P: '板橋線', R: '信義線', T: '淡水線', U: '南港東延段' };
   const LINE_ORDER = Object.keys(LINE_NAMES);
-  // 標案的 LINE_CD 可能含多條線（以逗號、頓號、分號、斜線或空白分隔）→ 跨線
-  const lineOf = r => { const cds = String(r.LINE_CD || '').split(/[,，、;；\/\s　]+/).filter(Boolean); return cds.map(cd => ({ cd, nm: LINE_NAMES[cd] || (cds.length === 1 ? r.LINE_NM : '') || cd })); };
+  // 一個標案只有一條線
+  const lineOf = r => { const cd = String(r.LINE_CD || '').trim(); return cd ? [{ cd, nm: LINE_NAMES[cd] || r.LINE_NM || cd }] : []; };
   let _pbMap = null;
   // 系統內標案的線別：新加入的標案有 lines；舊資料依標案管理系統資料補
   function tLines(t) {

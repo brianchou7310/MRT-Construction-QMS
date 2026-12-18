@@ -6,8 +6,8 @@
 <link rel="icon" href="images/logo.png">
 <title>捷運施工查驗系統 - 後台管理 v7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css?v=20261217a">
-<link rel="stylesheet" href="css/admin.css?v=20261217a">
+<link rel="stylesheet" href="css/common.css?v=20261218a">
+<link rel="stylesheet" href="css/admin.css?v=20261218a">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -225,7 +225,7 @@
         <div class="pc-pop" @click.stop><input id="tcQ" type="search" v-model="tcQ" placeholder="輸入標號或工程名稱搜尋" @keydown.enter="comboEnter" @keydown.esc="tcOpen=false">
           <div class="pc-list"><template v-for="g in comboGroups" :key="g.key || '_'">
             <div class="pc-grp" :title="g.name">{{ g.key ? g.code + '　' + g.name : '單一標' }}</div>
-            <div class="pc-item" v-for="t in g.items" :key="t.id" :class="{on: selTenderId===t.id, single: !g.key}" @click="comboPick(t)" :title="Q.tLabel(t)"><b>{{ t.code }}</b><span class="nm">{{ Q.tLabel(t).replace(t.code, '').trim() }}</span><span class="pc-x" v-if="tLineN(t)>1">跨 {{ tLineN(t) }} 線</span><span class="muted small nowrap">{{ d.subworks.filter(s=>s.tenderId===t.id).length }} 項</span></div></template>
+            <div class="pc-item" v-for="t in g.items" :key="t.id" :class="{on: selTenderId===t.id, single: !g.key}" @click="comboPick(t)" :title="Q.tLabel(t)"><b>{{ t.code }}</b><span class="nm">{{ Q.tLabel(t).replace(t.code, '').trim() }}</span><span class="muted small nowrap">{{ d.subworks.filter(s=>s.tenderId===t.id).length }} 項</span></div></template>
             <div class="muted pc-empty" v-if="!comboGroups.length">{{ d.tenders.length ? '沒有符合的標案' : me.name + '目前沒有可見的標案。' + (canAddTender ? '請按「＋ 新增標案」從標案管理系統挑選。' : '') }}</div></div></div></div></div>
     <span class="grow"></span>
     <button class="btn primary nowrap" @click="newTender" :disabled="!canAddTender" :title="canAddTender ? '' : '需有區段標權限才能新增標案'">＋ 新增標案</button></div>
@@ -604,17 +604,17 @@
 </div>
 <script src="lib/vue.global.prod.js"></script>
 <script src="lib/xlsx.full.min.js"></script>
-<script src="templates/export-template.js?v=20261217a"></script>
-<script src="js/drawer.js?v=20261217a"></script>
-<script src="js/sample-pdfs.js?v=20261217a"></script>
+<script src="templates/export-template.js?v=20261218a"></script>
+<script src="js/drawer.js?v=20261218a"></script>
+<script src="js/sample-pdfs.js?v=20261218a"></script>
 <script src="lib/html2canvas.min.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jszip.min.js"></script>
-<script src="js/pdfimport.js?v=20261217a"></script>
-<script src="js/formpdf.js?v=20261217a"></script>
-<script src="js/projbase.js?v=20261217a"></script>
-<script src="js/emplbase.js?v=20261217a"></script>
-<script src="js/db.js?v=20261217a"></script>
-<script src="js/admin.js?v=20261217a"></script>
+<script src="js/pdfimport.js?v=20261218a"></script>
+<script src="js/formpdf.js?v=20261218a"></script>
+<script src="js/projbase.js?v=20261218a"></script>
+<script src="js/emplbase.js?v=20261218a"></script>
+<script src="js/db.js?v=20261218a"></script>
+<script src="js/admin.js?v=20261218a"></script>
 </body>
 </html>

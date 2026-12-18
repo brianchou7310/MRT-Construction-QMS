@@ -170,7 +170,6 @@ fieldset.plain-fs:disabled input, fieldset.plain-fs:disabled select, fieldset.pl
 .pc-item.single { padding-left: 14px; }
 .pc-item:hover { background: #e6f4f9; } .pc-item.on { font-weight: 700; color: var(--navy); }
 .pc-item .nm { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.pc-x { flex: none; font-size: .75rem; color: var(--gray); border: 1px solid var(--cell-in); border-radius: 3px; padding: 0 5px; }
 .pc-empty { padding: 16px; text-align: center; }
 .pj-menu { position: absolute; right: 0; top: 36px; min-width: 220px; padding: 6px 0; background: #fff; border: 1px solid var(--cell-in); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); z-index: 15; text-align: left; }
 .pj-menu button { display: block; width: 100%; padding: 9px 16px; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; }
