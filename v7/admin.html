@@ -6,8 +6,8 @@
 <link rel="icon" href="images/logo.png">
 <title>捷運施工查驗系統 - 後台管理 v7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/common.css?v=20261218a">
-<link rel="stylesheet" href="css/admin.css?v=20261218a">
+<link rel="stylesheet" href="css/common.css?v=20261218b">
+<link rel="stylesheet" href="css/admin.css?v=20261218b">
 </head>
 <body>
 <div id="app" v-cloak>
@@ -232,13 +232,11 @@
   <div class="panel" v-if="!selTender.id"><div class="pane"><div class="muted" style="padding:16px;text-align:center">{{ d.tenders.length ? '此線別目前沒有標案。可按「＋ 新增標案」從標案管理系統加入。' : '尚無標案，請先新增標案' }}</div></div></div>
   <div class="panel split-main" v-if="selTender.id">
     <section class="pane">
-      <div class="row wrap"><h2 class="pane-title" style="margin:0">{{ selTender.name }} <span class="chip" :class="selTender.step==='B'?'ok':''">{{ selTender.status }}</span></h2>
-        <div class="pj-more grow" style="text-align:right;position:relative"><button class="btn sm" type="button" title="更多操作" aria-label="更多操作" @click.stop="moreOpen=!moreOpen">⋯</button>
-          <div class="pj-menu" v-if="moreOpen" @click.stop><button type="button" class="rm" :disabled="!canTender(selTender)" @click="delTender(selTender)">移除標案</button><div class="muted small pj-why" v-if="!canTender(selTender)">需有 {{ Q.projKey(selTender) }} 區段標權限才能移除標案</div><div class="muted small pj-why" v-else-if="tenderRefs(selTender).length">已有{{ tenderRefs(selTender).map(r => r[0] + ' ' + r[1] + ' 筆').join('、') }}，不可移除</div></div></div></div>
+      <div class="row wrap"><h2 class="pane-title" style="margin:0">{{ selTender.name }} <span class="chip" :class="selTender.step==='B'?'ok':''">{{ selTender.status }}</span></h2></div>
       <div class="pj-path muted small">{{ selTender.parentCode ? selTender.parentCode + ' 區段標　›　' : '' }}<b>{{ selTender.code }}</b> {{ selTender.parentCode ? '子標' : '單一標' }}　｜　線別：{{ Q.tLines(selTender).map(l=>l.nm).join('、') || '—' }}</div>
       <div class="pj-sub">
         <h3>分項工程 <span class="muted small">共 {{ swAll.length }} 項</span> <span class="chip" v-if="!canSubwork(selTender)" title="需有此子標的子標權限才能維護分項工程">唯讀</span></h3>
-        <div class="row wrap mb"><input type="search" v-model="swSearch" placeholder="搜尋分項工程" style="max-width:240px"><select v-model="swStatus" style="width:auto"><option value="">全部狀態</option><option>施工中</option><option>未開始</option><option>已完成</option></select><span class="grow"></span><button class="btn" @click="openSwImp" :disabled="!canSubwork(selTender)">匯入分項工程</button><button class="btn primary" :disabled="!canSubwork(selTender)" @click="swForm={id:'',name:'',no:'',qty:1,unit:'式',status:'施工中'}">＋ 新增分項工程</button></div>
+        <div class="row wrap mb"><input type="search" v-model="swSearch" placeholder="搜尋分項工程" style="max-width:240px"><select v-model="swStatus" style="width:auto"><option value="">全部狀態</option><option>施工中</option><option>未開始</option><option>已完成</option></select><span class="grow"></span><button class="btn pj-rm" type="button" :disabled="!canTender(selTender) || tenderRefs(selTender).length>0" :title="!canTender(selTender) ? '需有 ' + Q.projKey(selTender) + ' 區段標權限才能移除標案' : tenderRefs(selTender).length ? '已有' + tenderRefs(selTender).map(r => r[0] + ' ' + r[1] + ' 筆').join('、') + '，不可移除' : ''" @click="delTender(selTender)">移除標案</button><button class="btn" @click="openSwImp" :disabled="!canSubwork(selTender)">匯入分項工程</button><button class="btn primary" :disabled="!canSubwork(selTender)" @click="swForm={id:'',name:'',no:'',qty:1,unit:'式',status:'施工中'}">＋ 新增分項工程</button></div>
         <div class="tbl-scroll"><table class="table"><thead><tr><th></th><th>項次</th><th>分項工程</th><th class="right">數量</th><th>自主檢查表</th><th>抽查紀錄表</th><th>停留點</th><th></th></tr></thead><tbody>
           <tr v-for="s in swPaged" :key="s.id" :class="{picked: swPick===s.id}"><td class="nowrap"><template v-if="canSubwork(selTender)"><a @click="moveSw(s,-1)">▲</a> <a @click="moveSw(s,1)">▼</a></template></td><td>{{ s.no }}</td><td><b>{{ s.name }}</b></td><td class="right nowrap">{{ s.qty.toLocaleString() }} {{ s.unit }}</td>
             <td><span class="chip" :class="swTplText(s,'self')==='未設定'?'':'blue'">{{ swTplText(s,'self') }}</span></td><td><span class="chip" :class="swTplText(s,'spot')==='未設定'?'':'blue'">{{ swTplText(s,'spot') }}</span></td><td><span class="star" v-if="swHold(s)">★ {{ swHold(s) }}</span></td>
@@ -604,17 +602,17 @@
 </div>
 <script src="lib/vue.global.prod.js"></script>
 <script src="lib/xlsx.full.min.js"></script>
-<script src="templates/export-template.js?v=20261218a"></script>
-<script src="js/drawer.js?v=20261218a"></script>
-<script src="js/sample-pdfs.js?v=20261218a"></script>
+<script src="templates/export-template.js?v=20261218b"></script>
+<script src="js/drawer.js?v=20261218b"></script>
+<script src="js/sample-pdfs.js?v=20261218b"></script>
 <script src="lib/html2canvas.min.js"></script>
 <script src="lib/jspdf.umd.min.js"></script>
 <script src="lib/jszip.min.js"></script>
-<script src="js/pdfimport.js?v=20261218a"></script>
-<script src="js/formpdf.js?v=20261218a"></script>
-<script src="js/projbase.js?v=20261218a"></script>
-<script src="js/emplbase.js?v=20261218a"></script>
-<script src="js/db.js?v=20261218a"></script>
-<script src="js/admin.js?v=20261218a"></script>
+<script src="js/pdfimport.js?v=20261218b"></script>
+<script src="js/formpdf.js?v=20261218b"></script>
+<script src="js/projbase.js?v=20261218b"></script>
+<script src="js/emplbase.js?v=20261218b"></script>
+<script src="js/db.js?v=20261218b"></script>
+<script src="js/admin.js?v=20261218b"></script>
 </body>
 </html>

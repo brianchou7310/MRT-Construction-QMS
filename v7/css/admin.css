@@ -171,10 +171,8 @@ fieldset.plain-fs:disabled input, fieldset.plain-fs:disabled select, fieldset.pl
 .pc-item:hover { background: #e6f4f9; } .pc-item.on { font-weight: 700; color: var(--navy); }
 .pc-item .nm { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pc-empty { padding: 16px; text-align: center; }
-.pj-menu { position: absolute; right: 0; top: 36px; min-width: 220px; padding: 6px 0; background: #fff; border: 1px solid var(--cell-in); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); z-index: 15; text-align: left; }
-.pj-menu button { display: block; width: 100%; padding: 9px 16px; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; }
-.pj-menu button.rm { color: var(--c-ng); } .pj-menu button:hover:not(:disabled) { background: #fdecec; } .pj-menu button:disabled { color: #aab6bb; cursor: not-allowed; }
-.pj-why { padding: 0 16px 6px; }
+.pj-rm { color: var(--c-ng); border-color: var(--c-ng); }
+.pj-rm:disabled { opacity: .5; }
 .pj-path { margin: 4px 0 12px; }
 .pk-q { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
 .pk-q .f { margin: 0; }
